@@ -549,8 +549,9 @@ const SeahorseKit = {
 // ── Fliegende Blase ──
 // ══════════════════════════════════════════
 
-// Juri und das Schattenkrokodil schlagen die Blase aus dem Feld (js/upgrades-juri.js erkennt das
-// eigene update()); der Treffer selbst wird in update() geprüft.
+// Wie die anderen Sondergeschosse des Hauses (js/monkey.js, js/bee.js, js/candy.js) ist sie für die
+// Engine unsichtbar: weder Marks Spiegel-Schild noch Juris Abwehr fassen sie, den Treffer prüft
+// update() selbst.
 class SeaBubble extends Projectile {
     constructor(x, y, vx, vy, big) {
         // Eigener Flugeigner (owner 'lobber' wie in js/monkey.js und js/bee.js): die Engine prüft für
