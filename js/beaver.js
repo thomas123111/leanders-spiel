@@ -47,7 +47,7 @@ const C_BEAV_SLAP = { fur: BeaverCfg.slapFur, mid: BeaverCfg.slapMid, dark: Beav
 
 // Hoechstens so viele eigene Geschosse gleichzeitig unterwegs (wie die Gifttropfen in Welt 53)
 const LOG_CAP = 22;
-const WAVE_CAP = 30;
+const BEAVER_WAVE_CAP = 30;
 
 // Eine Zahl pro Angriff: Zeichnen und Trefferrechnung lesen dieselbe Konstante (Hausregel Welt 62)
 const LOG_R = 14;                        // Radius eines rollenden Stamms
@@ -546,7 +546,7 @@ class RollingLog extends Projectile {
 
 // Lauft geradeaus, schiebt alles beiseite, das sie trifft, und zieht dabei Leben.
 // big = true fuer die Flutwelle des Dammbruchs (hoher, breiter, schiebt weiter).
-class WaterWave extends Projectile {
+class BeaverWave extends Projectile {
     // maxRange = hoechstens so weit weg vom Startpunkt (0 = unbegrenzt). damage 0 = schiebt nur.
     constructor(x, y, angle, speed, damage, shove, big, maxRange) {
         const sp = speed || 118;
@@ -822,9 +822,9 @@ class Beaver extends Enemy {
                     const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
                     this.hitOnce = [];
                     BeaverArt.areaHit(mx, my, SLAP_R_SMALL, this.damage, this.hitOnce, 26, world);
-                    if (list && this._unterCap(list, WAVE_CAP, WaterWave)) {
+                    if (list && this._unterCap(list, BEAVER_WAVE_CAP, BeaverWave)) {
                         const a = Math.atan2(this.dir.y, this.dir.x);
-                        const w = new WaterWave(mx + this.dir.x * 4, my + this.dir.y * 4, a, this.golden ? 138 : 118, 0, this.golden ? 44 : 34, false, 0);
+                        const w = new BeaverWave(mx + this.dir.x * 4, my + this.dir.y * 4, a, this.golden ? 138 : 118, 0, this.golden ? 44 : 34, false, 0);
                         w.maxRange = Math.max(6, SLAP_R_SMALL - 4 - w.radius);   // die Welle endet an der Ansage
                         BeaverArt.splashFx(mx, my + 8, 30);
                         BeaverArt.shake(3.0, 0.14);
@@ -1239,10 +1239,10 @@ class BossBeaverEngineer extends Enemy {
         if (!list) return;
         for (let i = 0; i < n; i++) {
             let live = 0;
-            for (const p of list) if (!p.dead && p instanceof WaterWave) live++;
-            if (live >= WAVE_CAP) break;
+            for (const p of list) if (!p.dead && p instanceof BeaverWave) live++;
+            if (live >= BEAVER_WAVE_CAP) break;
             const a = (TAU * i) / n + 0.2;
-            const w = new WaterWave(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8, a, 122, 0, this.phase === 2 ? 52 : 40, false, 0);
+            const w = new BeaverWave(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8, a, 122, 0, this.phase === 2 ? 52 : 40, false, 0);
             w.maxRange = Math.max(6, this.slapR - 8 - w.radius);                 // die Welle endet an der Ansage
         }
     }
@@ -1291,11 +1291,11 @@ class BossBeaverEngineer extends Enemy {
         if (list) {
             for (let i = 0; i < n; i++) {
                 let live = 0;
-                for (const p of list) if (!p.dead && p instanceof WaterWave) live++;
-                if (live >= WAVE_CAP) break;
+                for (const p of list) if (!p.dead && p instanceof BeaverWave) live++;
+                if (live >= BEAVER_WAVE_CAP) break;
                 const x = s.horizontal ? e.x : s.x + ((i + 0.5) / n) * s.w;
                 const y = s.horizontal ? s.y + ((i + 0.5) / n) * s.h : e.y;
-                const wave = new WaterWave(x, y, a, 158, 1, 70, true);
+                const wave = new BeaverWave(x, y, a, 158, 1, 70, true);
                 wave.lifetime = 3.6;
                 list.push(wave);
                 this.floodWaves.push(wave);
