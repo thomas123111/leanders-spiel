@@ -118,6 +118,19 @@
 }
 #scr-quests .q-card.claimed { opacity: 0.52; }
 
+/* ── Mega-Quest (Wunsch von Leander, 30.10.2026): goldene Karte ganz oben, eine ganze Zeile breit ── */
+#scr-quests .cards.mega-row { grid-template-columns: 1fr; }
+#scr-quests .q-card.mega {
+    border-color: var(--gold);
+    background: linear-gradient(160deg, rgba(255, 210, 63, 0.22), rgba(255, 159, 28, 0.08) 60%, rgba(10, 4, 26, 0.5));
+    box-shadow: 0 0 22px rgba(255, 210, 63, 0.28), 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+#scr-quests .q-card.mega .ico { font-size: 30px; }
+#scr-quests .q-card.mega h3 { font-size: 15px; color: #ffe9a8; }
+#scr-quests .q-card.mega .pg-bar i { background: linear-gradient(90deg, #ffe14d, #ff9f1c); }
+#scr-quests .pg-mega-note { font-size: 11px; font-weight: 800; color: #ffd9a0; }
+#scr-quests .pg-mega-skin { font-size: 11px; font-weight: 900; color: #ffd0f0; }
+
 /* ── Power-Pfad ── */
 #scr-path .pg-level { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 #scr-path .pg-level-txt { font-size: 14px; font-weight: 900; color: #ffe38a; white-space: nowrap; }

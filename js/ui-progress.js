@@ -72,6 +72,16 @@ const UIProgress = {
             this.renderQuests();
             return true;
         }
+        if (act === 'megaclaim') {
+            const r = Progress.claimMega();
+            if (r) {
+                Sound.powerUp();
+                UI.flashMessage('Mega-Quest geschafft! +' + r.xp + ' EP ⭐');
+                if (this._megaRewardPages(r)) return true;
+            }
+            this.renderQuests();
+            return true;
+        }
         if (act === 'pathclaim') {
             const r = Progress.claimPath();
             if (r) {
@@ -135,8 +145,63 @@ const UIProgress = {
         </div>`;
     },
 
+    // Goldene Mega-Quest-Karte (Wunsch von Leander, 30.10.2026): Fortschrittsbalken, Restzeit der Woche,
+    // Abholen-Knopf, sobald das Ziel erreicht ist. Regeln und Belohnung stehen in js/progress.js.
+    _megaCard(s) {
+        const pct = s.target > 0 ? Math.max(0, Math.min(100, Math.round(s.have / s.target * 100))) : 100;
+        const bar = `<span class="pg-bar"><i style="width:${pct}%"></i><b>${s.have}/${s.target}</b></span>`;
+        const head = `<span class="head"><span class="ico">${s.icon}</span><h3>${s.text}</h3></span>`;
+        const rew = `<span class="pg-rew">+${s.xp} EP und je ein Extra für Mark, Juri, Schattenkrokodil und Panda</span>`;
+        const skin = s.skin
+            ? `<span class="pg-mega-skin">🎨 Skin ${s.skin.id} · ${s.skin.wartet ? 'wartet noch auf die Skin-Auswahl' : 'dabei'}</span>`
+            : '';
+        if (s.claimed) {
+            return `<div class="card q-card mega claimed">
+                ${head}${bar}
+                <span class="foot">${rew}<span class="pg-taken">✓ abgeholt</span></span>${skin}
+            </div>`;
+        }
+        if (s.done) {
+            return `<button class="card q-card mega done" data-act="megaclaim">
+                ${head}${bar}
+                <span class="foot">${rew}<span class="pg-take">Antippen: Belohnung abholen</span></span>${skin}
+            </button>`;
+        }
+        return `<div class="card q-card mega">
+            ${head}${bar}
+            <span class="foot">${rew}<span class="pg-mega-note">Extrem schwer · nur diese Woche</span></span>${skin}
+        </div>`;
+    },
+
+    // Die Mega-Belohnung auf den gewohnten Seiten: Extra-Bilder (dieselbe Seite wie nach einem Bösen
+    // Stern) und Juwelenberg. EP stehen schon oben in der gelben Meldung. Liefert false ohne Seite.
+    _megaRewardPages(r) {
+        const pages = [];
+        if (r.upgrades.length) {
+            pages.push({
+                kind: 'upgrade', ids: r.upgrades.slice(),
+                label: 'Neue Extras: ' + r.upgrades.map(id => {
+                    const u = typeof UPGRADE_BY_ID !== 'undefined' ? UPGRADE_BY_ID[id] : null;
+                    return u ? u.name : 'Extra';
+                }).join(' · '),
+            });
+        }
+        if (r.jewels) pages.push({ kind: 'jewels', n: r.jewels, label: r.jewels + ' Juwelen' });
+        if (!pages.length) return false;
+        UI._starSparks = [];
+        UI._starBoom = null;
+        UI._starBusy = false;
+        UI._starTier = 3;                                     // Mythisch: Randfarbe dieser Seite
+        UI._starPages = pages;
+        UI._starPage = 0;
+        UI._starReturn = () => this.renderQuests();
+        UI.renderStarReward();
+        return true;
+    },
+
     renderQuests() {
         const el = UI.screens.quests;
+        const m = Progress.megaState();
         let today = '';
         for (const s of Progress.dailyQuestStates()) today += this._dailyCard(s);
         const list = Progress.allQuests().slice().sort((a, b) =>
@@ -168,6 +233,11 @@ const UIProgress = {
                 <div class="pg-top">
                     <span class="pg-xp">⭐ ${Progress.xp} EP gesammelt</span>
                     <button class="btn small blue" data-act="path">🛤️ Zum Power-Pfad</button>
+                </div>
+                <div class="pg-sec">
+                    <div class="pg-sec-head"><h3>🌟 Mega-Quest</h3>
+                        <span class="pg-clock">🗓️ noch ${m.daysLeft} ${m.daysLeft === 1 ? 'Tag' : 'Tage'}</span></div>
+                    <div class="cards mega-row">${this._megaCard(m)}</div>
                 </div>
                 <div class="pg-sec">
                     <div class="pg-sec-head"><h3>Heute</h3><span class="pg-clock">🕐 ${this._dailyCountdown()}</span></div>
