@@ -1804,20 +1804,31 @@ registerUpgrade({
 
     registerUpgrade({
         id: 'juri26', figur: 'juri', name: 'Hamsterrad-Sprint', emoji: '💨', welt: 60,
-        text: 'Juri rennt alle paar Sekunden drei Sekunden lang doppelt so schnell und rempelt dabei die Gegner um.',
+        text: 'Juri rennt drei Sekunden lang doppelt so schnell und rempelt dabei die Gegner um.',
         where: 'Welt 60 schaffen',
         istFrei: g => !!g.unlockedHamsterSprint,
         apply(c) {
             if (!c.juri) return;
             const juri = c.juri;
-            const grundTempo = juri.speed;
+            // Steht Juri beim Weltstart in einer Soßenpfütze, ist seine Geschwindigkeit schon gebremst:
+            // dann gilt der gemerkte Grundwert der Pfütze als Ausgangstempo.
+            const grundTempo = juri.noodleSauceBase !== undefined ? juri.noodleSauceBase : juri.speed;
             const zustand = { rest: 0, warte: RAD.start, drehung: 0 };
             juri._hamsterrad = zustand;   // für die Messung von außen
             const angestossen = new Map();   // Gegner -> Sekunden bis zum nächsten Rempler
 
+            // Die Nudel-Soße schreibt die Geschwindigkeit jeden Bild-Takt aus ihrem gemerkten Grundwert
+            // (js/noodle.js sauceSlow). Der Sprint wird dort deshalb über denselben Wert verdoppelt und
+            // beim Ende wieder zurückgesetzt - sonst bliebe beim Verlassen der Pfütze das doppelte Tempo
+            // für den Rest der Runde hängen.
+            function tempoSetzen(wert) {
+                if (juri.noodleSauceBase !== undefined) juri.noodleSauceBase = wert;
+                juri.speed = wert;
+            }
+
             function sprintLos() {
                 zustand.rest = RAD.dauer;
-                juri.speed = grundTempo * RAD.faktor;
+                tempoSetzen(grundTempo * RAD.faktor);
                 if (typeof FX !== 'undefined') {
                     FX.burst(juri.centerX(), juri.y + juri.h - 2, ['#ffe6a8', '#ffffff'], 8, 90, 0.4, { kind: 'smoke', size: 3 });
                     FX.text(juri.centerX(), juri.y - 8, 'Sprint!', '#ffe6a8', 10);
@@ -1825,7 +1836,7 @@ registerUpgrade({
             }
             function sprintAus() {
                 zustand.rest = 0;
-                juri.speed = grundTempo;
+                tempoSetzen(grundTempo);
             }
 
             juri.hooks.onUpdate.push(dt => {
@@ -1833,6 +1844,9 @@ registerUpgrade({
                     const neu = rest - dt;
                     if (neu <= 0) angestossen.delete(e); else angestossen.set(e, neu);
                 }
+                // Die Pause läuft auch während K.o. oder Tod weiter - der Rhythmus hält sich an die
+                // Weltzeit, nur angefangen wird ein Sprint erst, wenn Juri wieder laufen kann.
+                if (zustand.rest <= 0 && zustand.warte > 0) zustand.warte -= dt;
                 if (juri.dead || juri.koTimer > 0) {
                     if (zustand.rest > 0) sprintAus();
                     return;
@@ -1841,7 +1855,6 @@ registerUpgrade({
                     zustand.rest -= dt;
                     if (zustand.rest <= 0) { sprintAus(); return; }
                 } else {
-                    zustand.warte -= dt;
                     if (zustand.warte > 0) return;
                     zustand.warte = RAD.pause;
                     sprintLos();
@@ -1913,7 +1926,7 @@ registerUpgrade({
         apply(c) {
             if (!c.juri) return;
             const juri = c.juri;
-            const federn = [];   // { x, y, phase } - Federn, die am Einschlag aufliegen
+            const federn = [];   // { x, y, alter, phase } - Federn, die am Einschlag aufliegen
             let wirbel = 0;      // Sekunden Leuchtkreis um Juri
 
             function verwirren(e) {
@@ -1931,7 +1944,7 @@ registerUpgrade({
                 const cx = tg.centerX(), cy = tg.centerY();
                 wirbel = 0.45;
                 for (let i = 0; i < 7; i++) {
-                    federn.push({ x: cx + randRange(-8, 8), y: cy + randRange(-8, 8), phase: Math.random() * TAU });
+                    federn.push({ x: cx + randRange(-8, 8), y: cy + randRange(-8, 8), alter: 0, phase: Math.random() * TAU });
                 }
                 if (typeof FX !== 'undefined') {
                     FX.burst(cx, cy, ['#ffffff', '#ffe9f4', '#c9b6ff'], 9, 120, 0.7, { kind: 'confetti', gravity: 60, size: 3 });
@@ -1945,10 +1958,13 @@ registerUpgrade({
             });
             c.game.roundHooks.onUpdate.push(dt => {
                 if (wirbel > 0) wirbel -= dt;
+                // alter ist die Lebensdauer, phase nur der Startwinkel - beides getrennt, sonst
+                // wäre ein Zufallswinkel über 1,1 eine Feder sofort wieder weg.
                 for (let i = federn.length - 1; i >= 0; i--) {
-                    federn[i].phase += dt;
-                    if (federn[i].phase > 1.1) federn.splice(i, 1);
+                    federn[i].alter += dt;
+                    if (federn[i].alter > 1.1) federn.splice(i, 1);
                 }
+                c.game._juri27federn = federn.length;   // für die Messung von außen
                 for (const e of Game.enemies) {
                     if (e._federSchon > 0) e._federSchon -= dt;
                     const z = e._feder;
@@ -1978,9 +1994,9 @@ registerUpgrade({
                 for (const f of federn) {
                     const p = camera.worldToScreen(f.x, f.y);
                     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-                    const a = f.phase * 6 + f.x;
-                    feder(ctx, p.x + Math.cos(a) * 9, p.y - f.phase * 14 + Math.sin(a) * 3,
-                        a * 0.6, 1.1 + f.phase, Math.sin(f.x) > 0 ? '#ffffff' : '#ffe9f4');
+                    const a = f.alter * 6 + f.phase;
+                    feder(ctx, p.x + Math.cos(a) * 9, p.y - f.alter * 14 + Math.sin(a) * 3,
+                        a * 0.6, 1.1 + f.alter, Math.sin(f.phase) > 0 ? '#ffffff' : '#ffe9f4');
                 }
                 // verwirrte Gegner: drei Federn kreisen über dem Kopf
                 for (const e of Game.enemies) {

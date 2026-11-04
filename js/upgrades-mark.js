@@ -1963,7 +1963,7 @@ MarkExtras.herz = herz;
                     // schillernde Kugel: Schimmer, zwei bunte Ränder, Glanzpunkt, aufsteigende Bläschen
                     Art.glow(ctx, p.x, p.y, r * 1.5, 'rgba(143,232,255,0.5)', 0.55);
                     ctx.save();
-                    ctx.globalAlpha = 0.34;
+                    ctx.globalAlpha = 0.5;
                     ctx.fillStyle = '#9fe6ff';
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, r, 0, TAU);
