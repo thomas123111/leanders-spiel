@@ -320,8 +320,27 @@ const z = vm.runInContext(`(function () {
         r.schonzeitNoch = p.sleep(1) === false;
         durch(0.5);
         r.nachSchonzeit = p.sleep(1) === true && p.sleepTimer > 0;
-        // wach läuft er wieder: von der jetzigen Position muss mindestens eine Richtung frei sein
+        // Im Schlaf wirft Mark nichts: player.js hält ihn an, der Wurf selbst sitzt in der
+        // Fernkampf-Bedingung von js/main.js und muss dort den Schlaf mitzählen.
         p.sleepTimer = 0; p.sleepGuard = 0;
+        Input.update = () => {};
+        const wurfRichtung = freieRichtung() || frei;
+        Input.update = () => { Input.direction = wurfRichtung; Input.attackPressed = true; Input.attackHeld = true; };
+        let schlafWuerfe = 0;
+        const schlafWerfer = p.activeWeapon;
+        schlafWerfer.attack = ((alt) => (...a) => { schlafWuerfe++; return alt.apply(schlafWerfer, a); })(schlafWerfer.attack);
+        durch(0.3);
+        r.schlafWachWirft = schlafWuerfe > 0;
+        p.sleep(1.2);
+        const wuerfeSchlaf = schlafWuerfe;
+        durch(0.9);
+        r.schlafKeinWurf = p.sleepTimer > 0 && schlafWuerfe === wuerfeSchlaf;
+        durch(0.5);
+        r.schlafWirftWieder = schlafWuerfe > wuerfeSchlaf;
+        delete schlafWerfer.attack;
+        p.sleepTimer = 0; p.sleepGuard = 0;
+        Input.update = () => { Input.direction = wurfRichtung; };
+        // wach läuft er wieder: von der jetzigen Position muss mindestens eine Richtung frei sein
         r.laeuftWieder = !!freieRichtung();
 
         // ── Juri und das Schattenkrokodil ──
@@ -470,6 +489,7 @@ if (z.fehl) {
     const gut = z.merkerOk && z.kroneSchuetzt && z.autoSchuetzt && z.giftSetzt && z.lpNach1s === 2 && z.lpNach3s === 6 && z.giftWeg && z.nichtLangsamer
         && z.nurVerlaengert && z.schlafWirkte && z.schlaeftNoch && z.haeltFest && z.aufgewacht
         && z.schonzeitWirkt && z.schonzeitNoch && z.nachSchonzeit && z.laeuftWach && z.laeuftWieder
+        && z.schlafWachWirft && z.schlafKeinWurf && z.schlafWirftWieder
         && z.freundeDa && z.freundeLP === '6/6' && z.keinKo && z.giftWegFreunde && z.schlafFreunde
         && z.freundeRuhen && z.freundeAuf && z.freundeSchonzeit
         && z.schleimGemessen && z.schleimLangsam && z.schleimTempo && z.schleimWirkte && z.schleimNurVerlaengert
@@ -483,7 +503,8 @@ if (z.fehl) {
         + `Gift ${z.lpNach1s} LP in gut 1 s und ${z.lpNach3s} LP in gut 3 s, danach weg ${z.giftWeg}, `
         + `nicht langsamer ${z.nichtLangsamer}, nur verlängern ${z.nurVerlaengert}; `
         + `Schlaf hält fest ${z.haeltFest}, Schonzeit ${z.schonzeitWirkt}/${z.schonzeitNoch}, danach wieder ${z.nachSchonzeit}, `
-        + `wach läuft er ${z.laeuftWieder}; Freunde Gift ${z.freundeLP} LP ohne K.o. ${z.keinKo}, `
+        + `wach läuft er ${z.laeuftWieder}, wach wirft er ${z.schlafWachWirft}, im Schlaf kein Wurf ${z.schlafKeinWurf}, `
+        + `nach dem Aufwachen wieder ${z.schlafWirftWieder}; Freunde Gift ${z.freundeLP} LP ohne K.o. ${z.keinKo}, `
         + `Schlaf ohne K.o. ${z.freundeRuhen}/${z.freundeAuf}, Schonzeit ${z.freundeSchonzeit}; `
         + `Schleim: Tempo ${z.schleimTempo}, langsamer unterwegs ${z.schleimLangsam}, nur verlängern ${z.schleimNurVerlaengert}, `
         + `danach weg ${z.schleimWeg}, Schonzeit ${z.schleimSchonzeit}, danach wieder ${z.schleimFrisch}; `

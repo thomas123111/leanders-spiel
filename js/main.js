@@ -1945,9 +1945,9 @@ const Game = {
         }
 
         // Fernkampf – nach einem Boxhieb (betäubt, Welt 58–65) wirft Mark nichts: player.js hält ihn zwar
-        // an, aber der Wurf selbst sitzt hier und nicht in player.js
+        // an, aber der Wurf selbst sitzt hier und nicht in player.js. Dasselbe gilt im Schlaf.
         if (this.player.activeWeapon.type === 'ranged' && !this.player.dead && !(this.player.stunTimer > 0) &&
-            !(this.player.dazeTimer > 0) &&
+            !(this.player.dazeTimer > 0) && !(this.player.sleepTimer > 0) &&
             (Input.attackPressed || Input.attackHeld || this.player.autoAttack)) {
             // Wurf-Erkennung: was der Werfer in diesem Bild neu in die Geschoss-Liste gelegt hat
             const before = this.projectiles.length;
