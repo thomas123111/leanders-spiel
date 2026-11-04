@@ -1324,16 +1324,169 @@ registerUpgrade({
 
 // ══════════════════════════════════════════════════════════════════════════
 // ── croc26 Panzerrolle (Welt 58) und croc27 Wasserstrahl (Welt 62) ──
-// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
-// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
-// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// Ideen von Leander (03.11.2026). Die Einträge (Name, Bild, `welt`, Merker) standen
+// schon im Gerüst – hier kommt nur die Wirkung dazu, wieder ausschließlich über die
+// Haken aus js/upgrades.js; js/entities.js bleibt unangetastet.
+// Sichtbarkeit: die Rolle malt eine Panzerkugel über die Figur, der Strahl wirft
+// blaue Tropfen mit Spritzspur. Beides ist auch ohne Ton und Text zu erkennen.
 // ══════════════════════════════════════════════════════════════════════════
+const CROC26_TAKT = 6;         // Panzerrolle: alle sechs Sekunden rollt es sich ein
+const CROC26_WARTEZEIT = 1;    // ist die Straße verbaut, versucht er es eine Sekunde später wieder
+const CROC26_TEMPO = 215;      // Rollgeschwindigkeit in Pixeln pro Sekunde
+const CROC26_DAUER = 1.15;     // so lange rollt es über den Boden
+const CROC26_SCHADEN = 6;      // Leben je Gegner, den die Kugel überrollt
+const CROC26_RADIUS = 21;      // Größe der eingerollten Kugel (deckt die Figur ganz ab)
+const CROC26_SUCHWEITE = 320;  // so nah muss ein Gegner sein, damit es sich einrollt
+
+const CROC27_TAKT = 2.6;       // Wasserstrahl: alle 2,6 Sekunden ein Strahl
+const CROC27_SCHADEN = 4;
+const CROC27_SCHUB = 300;      // so kräftig fliegt ein getroffener Gegner zurück
+const CROC27_TEMPO = 320;      // wie schnell die Tropfen fliegen
+const CROC27_REICHWEITE = 1.0; // nach so viel Sekunden stirbt ein Tropfen ab
+const CROC27_SUCHWEITE = 300;  // so weit darf das Ziel vom Krokodil weg sein
+const CROC27_TROPFEN = 3;      // drei Tropfen dicht hintereinander sind der Strahl
+
+// Die eingerollte Kugel: brauner Panzer mit den Ringen eines Gürteltiers, darüber der
+// helle Schimmer der Unverwundbarkeit. Wird deckend über die Figur gemalt (der onDraw-Haken
+// läuft nach dem Körper, js/entities.js:3662), damit nicht Kugel und Krokodil zugleich zu sehen sind.
+function crocPanzerKugel(ctx, cx, cy, r, dreh) {
+    Art.glow(ctx, cx, cy, r * 1.7, '#c8904a', 0.42);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(dreh);
+    Art.body(ctx, 0, 0, r, r * 0.95, '#8a5a2a', { outline: '#4a2a10', lineWidth: 1.6 });
+    // die Panzerringe quer über der Kugel
+    ctx.strokeStyle = '#c8904a';
+    ctx.lineWidth = 3;
+    for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(i * r * 0.42, 0, r * 0.46, -1.15, 1.15);
+        ctx.stroke();
+    }
+    Art.body(ctx, r * 0.34, -r * 0.1, r * 0.3, r * 0.26, '#5f3c1c', { outline: '#3a2410', lineWidth: 1 });
+    ctx.restore();
+    Art.ring(ctx, cx, cy, r + 3.5, '#ffe9a8', 2, 0.55 + 0.25 * Math.sin(Art.time * 9));
+}
+
+// Der einzelne Wassertropfen des Wasserstrahls: Schaden und der kräftige Rückstoß sitzen am
+// Geschoss selbst (main.js reicht Projectile.knockback an takeDamage weiter, js/main.js:1985).
+class WasserTropfen extends Projectile {
+    constructor(x, y, winkel, tempo) {
+        super(x, y, Math.cos(winkel) * tempo, Math.sin(winkel) * tempo, CROC27_SCHADEN, 'player', CROC27_SCHUB);
+        this.radius = 5;
+        this.wasser = true;              // daran erkennt die Probe den Wasserstrahl
+        this.dreh = winkel;
+        this.seed = Math.random() * 10;
+    }
+    update(dt, welt) {
+        this.age += dt;
+        const nx = this.x + this.vx * dt, ny = this.y + this.vy * dt;
+        if (welt && welt.isWall(nx, ny)) {
+            this.wandTod = true;         // am Hindernis zerplatzt, nicht an einem Gegner
+            FX.burst(this.x, this.y, ['#6fd6ff', '#c8f4ff'], 5, 70, 0.3, { kind: 'bubble' });
+            this.dead = true;
+            return;
+        }
+        this.x = nx; this.y = ny;
+        if (this.age > CROC27_REICHWEITE) { this.dead = true; return; }
+        if (Math.random() < 0.5) {
+            FX.burst(this.x, this.y, '#9fe4ff', 1, 24, 0.22, { kind: 'bubble' });
+        }
+    }
+    draw(ctx, camera) {
+        const p = camera.worldToScreen(this.x, this.y);
+        const r = 5 + Math.sin(this.seed) * 0.5;
+        Art.glow(ctx, p.x, p.y, 14, '#6fd6ff', 0.5);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.dreh);
+        // Tropfenform: rund mit der Spitze nach hinten
+        Art.body(ctx, 0, 0, r * 1.15, r * 0.9, '#3fb0ff', { outline: '#155a9a', lineWidth: 1.2 });
+        Art.body(ctx, -r * 1.2, 0, r * 0.6, r * 0.34, '#3fb0ff', { outline: '#155a9a', lineWidth: 1 });
+        ctx.restore();
+        Art.shine(ctx, p.x - r * 0.3, p.y - r * 0.4, r * 0.5, r * 0.28, -0.4, 0.8);
+    }
+}
+
 registerUpgrade({
     id: 'croc26', figur: 'croc', name: 'Panzerrolle', emoji: '🟤', welt: 58,
     text: 'Das Krokodil rollt sich wie ein Gürteltier ein, rast durch die Gegner und macht dabei Schaden. Solange es rollt, ist es unverwundbar.',
     where: 'Welt 58 schaffen',
     istFrei: g => !!g.unlockedArmadilloRoll,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 58) */ },
+    apply(c) {
+        if (!c.croc) return;
+        const k = c.croc;
+        const effekte = new CrocEffekte();
+        let bereit = 3, rollt = 0, winkel = k.facingAngle || 0, dreh = 0;
+        const getroffen = [];
+        const strecke = CROC26_TEMPO * CROC26_DAUER;
+        k.hooks.onUpdate.push(dt => {
+            effekte.update(dt);
+            if (!CrocUp.handlungsfahig(k)) { rollt = 0; k._panzerrolle = 0; return; }
+            if (rollt > 0) {
+                rollt -= dt;
+                dreh += dt * 13;
+                // Gürteltier-Panzer: solange die Kugel rollt, kommt kein Gegner an sie heran
+                k.iFrames = Math.max(k.iFrames, 0.3);
+                Juri.step(k, Math.cos(winkel) * CROC26_TEMPO * dt,
+                    Math.sin(winkel) * CROC26_TEMPO * dt, Game.world);
+                effekte.rolle(k.centerX(), k.centerY(), CROC26_RADIUS);
+                for (const e of (Game.enemies || [])) {
+                    if (!e || e.dead || getroffen.indexOf(e) >= 0) continue;
+                    if (Math.hypot(e.centerX() - k.centerX(), e.centerY() - k.centerY()) >
+                        CROC26_RADIUS + Math.max(e.w, e.h) / 2) continue;
+                    getroffen.push(e);
+                    e.takeDamage(CROC26_SCHADEN, winkel, e.isBoss ? 90 : 320);
+                    if (typeof FX !== 'undefined') {
+                        FX.burst(e.centerX(), e.centerY(), ['#c8904a', '#ffe9a8'], 6, 110, 0.4, { kind: 'smoke', size: 4 });
+                    }
+                }
+                if (rollt <= 0) {
+                    bereit = CROC26_TAKT;                 // Abklingzeit bis zur nächsten Rolle
+                    getroffen.length = 0;
+                    k._panzerrolle = 0;                   // Merker für Zeichnung und Probe
+                    if (typeof FX !== 'undefined') {
+                        FX.ring(k.centerX(), k.centerY(), '#c8904a', CROC26_RADIUS + 10, 0.35, 3);
+                    }
+                }
+                return;
+            }
+            bereit -= dt;
+            if (bereit > 0) return;
+            // gerollt wird nur, wenn wirklich Gegner in der Nähe sind
+            const ziel = CrocUp.ziel(k, Game.enemies, CROC26_SUCHWEITE, false);
+            if (!ziel) { bereit = CROC26_WARTEZEIT; return; }
+            winkel = Math.atan2(ziel.centerY() - k.centerY(), ziel.centerX() - k.centerX());
+            // nur so weit losrollen, wie die Strecke frei ist (sonst rollt es gegen die Wand)
+            let dauer = 0;
+            for (const teil of [1, 0.5]) {
+                const wx = k.centerX() + Math.cos(winkel) * strecke * teil;
+                const wy = k.centerY() + Math.sin(winkel) * strecke * teil;
+                dauer = (!Game.world || Juri.lineClear(Game.world, k.centerX(), k.centerY(), wx, wy))
+                    ? CROC26_DAUER * teil : 0;
+                if (dauer > 0) break;
+            }
+            if (dauer <= 0) { bereit = CROC26_WARTEZEIT; return; }
+            rollt = dauer;
+            dreh = 0;
+            getroffen.length = 0;
+            k.facingAngle = winkel;
+            k._panzerrolle = 1;
+            if (typeof FX !== 'undefined') {
+                FX.text(k.centerX(), k.centerY() - 24, 'Panzerrolle!', '#ffe9a8', 12, { life: 1.2 });
+                FX.ring(k.centerX(), k.centerY(), '#c8904a', CROC26_RADIUS + 6, 0.4, 4);
+                if (typeof Sound !== 'undefined') Sound.powerUp();
+            }
+        });
+        k.hooks.onDraw.push(ctx => {
+            if (rollt > 0 && Game.camera) {
+                const p = Game.camera.worldToScreen(k.x, k.y);
+                crocPanzerKugel(ctx, p.x + k.w / 2, p.y + k.h / 2, CROC26_RADIUS, dreh);
+            }
+            CrocUp.abzeichen(ctx, k, '🟤', '#c8904a');
+        });
+        c.game.roundHooks.onDrawWorld.push((ctx, camera) => effekte.draw(ctx, camera));
+    },
 });
 
 registerUpgrade({
@@ -1341,5 +1494,45 @@ registerUpgrade({
     text: 'Das Krokodil spritzt einen Wasserstrahl, der Gegner trifft und zurückschiebt.',
     where: 'Welt 62 schaffen',
     istFrei: g => !!g.unlockedWaterJet,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 62) */ },
+    apply(c) {
+        if (!c.croc) return;
+        const k = c.croc;
+        let bereit = 1.5;
+        const tropfen = [];
+        k.hooks.onUpdate.push(dt => {
+            // die eigenen Tropfen aufräumen: main.js aktualisiert und tötet sie selbst,
+            // hier nur der platschende Spritzer hinterher (Treffer oder Wand)
+            for (let i = tropfen.length - 1; i >= 0; i--) {
+                const t = tropfen[i];
+                if (!t.dead) continue;
+                if (!t.wandTod && typeof FX !== 'undefined') {
+                    FX.burst(t.x, t.y, ['#6fd6ff', '#c8f4ff', '#ffffff'], 9, 130, 0.4, { kind: 'bubble' });
+                }
+                tropfen.splice(i, 1);
+            }
+            if (!CrocUp.handlungsfahig(k)) return;
+            bereit -= dt;
+            if (bereit > 0) return;
+            const ziel = CrocUp.ziel(k, Game.enemies, CROC27_SUCHWEITE, true);
+            if (!ziel || !Game.projectiles) return;
+            bereit = CROC27_TAKT;                          // Abklingzeit bis zum nächsten Strahl
+            const mx = k.centerX() + Math.cos(k.facingAngle) * 6;
+            const my = k.centerY() + Math.sin(k.facingAngle) * 6;
+            const winkel = Math.atan2(ziel.centerY() - my, ziel.centerX() - mx);
+            for (let i = 0; i < CROC27_TROPFEN; i++) {
+                // drei Tropfen fächerförmig: das ist der Strahl, kein einzelner Schuss
+                const a = winkel + (i - (CROC27_TROPFEN - 1) / 2) * 0.16;
+                const t = new WasserTropfen(mx, my, a, CROC27_TEMPO * (i === 1 ? 1.15 : 1));
+                Game.projectiles.push(t);                  // eigener Wurf, kein onShoot-Haken der Figur
+                tropfen.push(t);
+            }
+            k.mouthTimer = 0.3;
+            if (typeof FX !== 'undefined') {
+                FX.burst(mx, my, ['#6fd6ff', '#c8f4ff'], 8, 120, 0.35, { kind: 'bubble' });
+                FX.text(k.centerX(), k.centerY() - 24, 'Wasserstrahl!', '#9fe4ff', 11, { life: 1 });
+                if (typeof Sound !== 'undefined') Sound.shoot();
+            }
+        });
+        k.hooks.onDraw.push(ctx => CrocUp.abzeichen(ctx, k, '💦', '#6fd6ff'));
+    },
 });
