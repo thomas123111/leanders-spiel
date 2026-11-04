@@ -1848,22 +1848,161 @@ MarkExtras.herz = herz;
 
 // ══════════════════════════════════════════════════════════════════════════
 // ── mark26 Schallball (Welt 59) und mark27 Blubberball (Welt 63) ──
-// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
-// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
-// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// Ideen von Leander (03.11.2026), Wirkungen gebaut im Auftrag u1 (04.11.2026).
+// Beide hängen an Marks Ball-Treffer (onProjectileHit) und lassen alles andere
+// durch MarkExtras.marksBall aus (Krokodil-Spucke, Schlangen-Gift, Panda-Pflanze).
+// Als Weltbelohnungen (`welt`) sind sie nicht im Shop kaufbar.
 // ══════════════════════════════════════════════════════════════════════════
-registerUpgrade({
-    id: 'mark26', figur: 'mark', name: 'Schallball', emoji: '🔊', welt: 59,
-    text: 'Marks Ball macht beim Treffer eine Schallwelle, die Gegner rundherum kurz zurückstößt.',
-    where: 'Welt 59 schaffen',
-    istFrei: g => !!g.unlockedSonicBall,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 59) */ },
-});
 
-registerUpgrade({
-    id: 'mark27', figur: 'mark', name: 'Blubberball', emoji: '🫧', welt: 63,
-    text: 'Trifft Marks Ball, steckt die Blase den Gegner zwei Sekunden lang ein – er kann in der Zeit nicht angreifen.',
-    where: 'Welt 63 schaffen',
-    istFrei: g => !!g.unlockedBubbleBall,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 63) */ },
-});
+// ── mark26 Schallball: ein Treffer sendet eine Schallwelle aus, die rundherum zurückstößt ──
+(() => {
+    const WELLEN_MAX = 8;      // höchstens so viele Wellen zugleich (bei einer Salve Würfe sonst ein Zuplattern)
+    const WELLEN_RADIUS = 88;  // px: bis hierhin reicht eine Welle
+    const WELLEN_ZEIT = 0.34;  // Sekunden wächst eine Welle von 0 auf diesen Radius
+    const SCHUB = 300;         // px pro Sekunde, um die ein Gegner zurückfliegt
+    const BOSS_SCHUB = 95;     // Bosse lässt eine Schallwelle kaum vom Fleck
+
+    registerUpgrade({
+        id: 'mark26', figur: 'mark', name: 'Schallball', emoji: '🔊', welt: 59,
+        text: 'Marks Ball macht beim Treffer eine Schallwelle, die Gegner rundherum kurz zurückstößt.',
+        where: 'Welt 59 schaffen',
+        istFrei: g => !!g.unlockedSonicBall,
+        apply(c) {
+            const wellen = [];   // { x, y, rest, getraffen } - die Wellen der letzten Treffer
+            c.game._mark26Wellen = wellen;   // für die Messung von außen zählbar
+
+            function schallwelle(x, y) {
+                if (wellen.length >= WELLEN_MAX) return null;
+                const w = { x, y, rest: WELLEN_ZEIT, getraffen: new Set() };
+                wellen.push(w);
+                FX.ring(x, y, '#c9b6ff', 26, 0.28, 3);
+                FX.burst(x, y, ['#c9b6ff', '#8fe8ff', '#ffffff'], 6, 95, 0.34, { kind: 'spark' });
+                return w;
+            }
+
+            c.player.hooks.onProjectileHit.push((e, p) => {
+                if (MarkExtras.marksBall(p)) schallwelle(e.centerX(), e.centerY());
+            });
+            c.game.roundHooks.onUpdate.push(dt => {
+                for (let i = wellen.length - 1; i >= 0; i--) {
+                    const w = wellen[i];
+                    w.rest -= dt;
+                    // die Welle ist gewachsen: jeder Gegner, den ihr Rand jetzt erreicht, fliegt zurück
+                    const radius = WELLEN_RADIUS * (1 - clamp(w.rest / WELLEN_ZEIT, 0, 1));
+                    for (const e of Game.enemies.slice()) {
+                        if (!e || e.dead || w.getraffen.has(e)) continue;
+                        if (Math.hypot(e.centerX() - w.x, e.centerY() - w.y) > radius) continue;
+                        w.getraffen.add(e);
+                        knockBack(e, MarkExtras.winkelVon(w.x, w.y, e), e.isBoss ? BOSS_SCHUB : SCHUB);
+                        FX.burst(e.centerX(), e.centerY(), ['#c9b6ff', '#ffffff'], 3, 60, 0.3, { kind: 'spark', size: 2 });
+                    }
+                    if (w.rest <= 0) wellen.splice(i, 1);
+                }
+            });
+            c.game.roundHooks.onDrawWorld.push((ctx, camera) => {
+                for (const w of wellen) {
+                    const anteil = 1 - clamp(w.rest / WELLEN_ZEIT, 0, 1);
+                    const p = camera.worldToScreen(w.x, w.y);
+                    if (!MarkExtras.sichtbar(p)) continue;
+                    // drei Ringe laufen auseinander - wie die Echo-Ringe der Fledermausgrotte
+                    ctx.save();
+                    for (let k = 0; k < 3; k++) {
+                        const r = WELLEN_RADIUS * clamp(anteil - k * 0.16, 0, 1);
+                        if (r < 3) continue;
+                        ctx.globalAlpha = 0.8 * (1 - anteil) * (1 - k * 0.26);
+                        ctx.strokeStyle = k === 1 ? '#8fe8ff' : '#c9b6ff';
+                        ctx.lineWidth = 3 - k * 0.7;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, r, 0, TAU);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    if (anteil < 0.3) Art.glow(ctx, p.x, p.y, 16, 'rgba(201,182,255,0.6)', 1 - anteil / 0.3);
+                }
+            });
+        },
+    });
+})();
+
+// ── mark27 Blubberball: der Treffer steckt den Gegner zwei Sekunden in eine schillernde Blase ──
+(() => {
+    const BLASE_ZEIT = 2;   // Sekunden - Bosse hält Enemy.freeze auf 0,6 s (dieselbe Boss-Regel wie beim Eisball)
+
+    registerUpgrade({
+        id: 'mark27', figur: 'mark', name: 'Blubberball', emoji: '🫧', welt: 63,
+        text: 'Trifft Marks Ball, steckt die Blase den Gegner zwei Sekunden lang ein – er kann in der Zeit nicht angreifen.',
+        where: 'Welt 63 schaffen',
+        istFrei: g => !!g.unlockedBubbleBall,
+        apply(c) {
+            function einklaseren(e) {
+                if (!e || e.dead || typeof e.freeze !== 'function') return false;
+                // freeze() hält den Gegner an (bewegt und schießt nicht) und entscheidet bei Bossen
+                // die kürzere Dauer - dieselbe Regel, die für den Eisball gilt.
+                if (!e.freeze(BLASE_ZEIT)) return false;
+                e._blase = e.freezeTimer;   // die Blase zeigt genau so lange an, wie das Feststecken dauert
+                FX.burst(e.centerX(), e.centerY(), ['#8fe8ff', '#ffffff', '#c9b6ff'], 8, 70, 0.6, { kind: 'bubble' });
+                FX.ring(e.centerX(), e.centerY(), '#9fe6ff', 22, 0.3, 2);
+                return true;
+            }
+
+            c.player.hooks.onProjectileHit.push((e, p) => { if (MarkExtras.marksBall(p)) einklaseren(e); });
+            c.game.roundHooks.onUpdate.push(() => {
+                for (const e of Game.enemies) {
+                    if (!(e._blase > 0)) continue;
+                    if (e.dead || e.freezeTimer <= 0) { e._blase = 0; continue; }
+                    e._blase = Math.min(e._blase, e.freezeTimer);
+                }
+            });
+            c.game.roundHooks.onDrawWorld.push((ctx, camera) => {
+                for (const e of Game.enemies) {
+                    if (!(e._blase > 0) || e.dead) continue;
+                    const p = camera.worldToScreen(e.centerX(), e.centerY());
+                    if (!MarkExtras.sichtbar(p)) continue;
+                    const t = Art.time + e.centerX() * 0.05;
+                    const r = Math.max(e.w, e.h) * 0.62 + 7 + Math.sin(t * 5) * 1.3;
+                    // schillernde Kugel: Schimmer, zwei bunte Ränder, Glanzpunkt, aufsteigende Bläschen
+                    Art.glow(ctx, p.x, p.y, r * 1.5, 'rgba(143,232,255,0.5)', 0.55);
+                    ctx.save();
+                    ctx.globalAlpha = 0.34;
+                    ctx.fillStyle = '#9fe6ff';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, r, 0, TAU);
+                    ctx.fill();
+                    ctx.globalAlpha = 0.95;
+                    ctx.strokeStyle = '#c9f2ff';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, r, 0, TAU);
+                    ctx.stroke();
+                    ctx.globalAlpha = 0.7;
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = '#c9b6ff';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, r - 1.6, t * 0.8, t * 0.8 + 1.5);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#8fe8ff';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, r - 1.6, t * 0.8 + 2.1, t * 0.8 + 3.3);
+                    ctx.stroke();
+                    ctx.globalAlpha = 0.9;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.ellipse(p.x - r * 0.38, p.y - r * 0.42, r * 0.17, r * 0.1, -0.7, 0, TAU);
+                    ctx.fill();
+                    ctx.restore();
+                    for (let k = 0; k < 2; k++) {
+                        const steig = ((Art.time * 0.8 + k * 0.5) % 1);
+                        ctx.save();
+                        ctx.globalAlpha = 0.55 * (1 - steig);
+                        ctx.strokeStyle = '#c9f2ff';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.arc(p.x + (k ? r * 0.5 : -r * 0.55), p.y + r * 0.4 - steig * r * 1.5, 2 + k, 0, TAU);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            });
+        },
+    });
+})();
