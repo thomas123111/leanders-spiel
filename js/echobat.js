@@ -398,7 +398,6 @@ class SoundWave extends Projectile {
         this.lifetime = opt.life || 1.5;
         this.seed = Math.random() * 10;
         this.angle = angle;
-        this.big = !!opt.big;
         this.hit = [];                    // schon getroffene Figuren
     }
 
@@ -442,21 +441,21 @@ class SoundWave extends Projectile {
     }
 
     _pop() {
-        Kit915.ring(this.x, this.y, EchoCfg.ring, this.big ? 26 : 15, 0.22, this.big ? 4 : 2.4);
+        Kit915.ring(this.x, this.y, EchoCfg.ring, 15, 0.22, 2.4);
         Kit915.burst(this.x, this.y, [EchoCfg.ring, EchoCfg.ringCore, '#ffffff'], 7, 105, 0.34, { kind: 'spark' });
     }
 
     draw(ctx, camera) {
         const p = camera.worldToScreen(this.x, this.y);
         const t = Art.time + this.seed;
-        const r = this.radius * (this.big ? 1.7 : 1.15);
+        const r = this.radius * 1.15;
         const a = this.angle;
         Art.glow(ctx, p.x, p.y, r * 2.1, EchoCfg.ring, 0.45);
         // drei Ringe hintereinander = eine Welle, die läuft
         for (let i = 0; i < 3; i++) {
             const rr = r * (1 - i * 0.26) * (1 + 0.05 * Math.sin(t * 14 - i));
             Art.ring(ctx, p.x - Math.cos(a) * i * 4, p.y - Math.sin(a) * i * 4, rr,
-                i === 0 ? EchoCfg.ringCore : EchoCfg.ring, this.big ? 3.4 : 2.2, 0.85 - i * 0.22);
+                i === 0 ? EchoCfg.ringCore : EchoCfg.ring, 2.2, 0.85 - i * 0.22);
         }
     }
 }
@@ -778,7 +777,6 @@ class BossBatMother extends Enemy {
         this.cool = 0.7;
         this.step = 0;
         this.flap = 0;
-        this.moving = false;
         this.waves = [];                     // wandernde Schallwellen-Ringe {x,y,r,vr,R,band,hit}
         this.stormHit = [];
         this.angry = 0;
@@ -805,7 +803,7 @@ class BossBatMother extends Enemy {
 
     update(dt, world, player, enemies, projectiles) {
         this.baseUpdate(dt, world);
-        if (this.dead) { this._waves(dt); return; }
+        if (this.dead) return;
         const mx = this.centerX(), my = this.centerY();
         const px = player.x + player.w / 2, py = player.y + player.h / 2;
         const dx = px - mx, dy = py - my;
@@ -882,7 +880,6 @@ class BossBatMother extends Enemy {
 
     // ── Bewegung im Raum, dann nächster grosser Angriff ──
     _walk(dt, world, player, dist, dx, dy) {
-        this.moving = !player.dead;
         this.flap = Math.sin(this.step * 1.9);
         this.step += dt * 6.4;
         if (player.dead) return;
@@ -911,7 +908,7 @@ class BossBatMother extends Enemy {
 
     // Ein Puls = ein Ring, der von ihr nach aussen wandert. Der Schrei sind drei Ringe.
     _pulse() {
-        const n = this.phase === 2 ? 3 : 3;
+        const n = 3;   // drei Ringe pro Schrei, in beiden Phasen
         const R = this._waveR();
         const vr = R / (this.phase === 2 ? 0.62 : 0.78);
         for (let i = 0; i < n; i++) {
@@ -996,7 +993,8 @@ class BossBatMother extends Enemy {
         const k = this._k();
         const c = camera.worldToScreen(this.centerX(), this.centerY());
         if (st === 'screechWind') {
-            // der Fuellkreis zeigt genau, wie weit der Ring gleich wandert
+            // der Fuellkreis zeigt die Reichweite; die Wellenfront laeuft danach noch bis zum
+            // Bandrand (band) darueber hinaus - deshalb ist der Kreis knapp gehalten
             LateWorldArt.warn(ctx, c.x, c.y, this._waveR(), k, EchoCfg.warn);
             for (let i = 1; i <= 3; i++) {
                 Art.ring(ctx, c.x, c.y, 16 + (this._waveR() - 16) * clamp(k * 1.15 - i * 0.22, 0, 1),
