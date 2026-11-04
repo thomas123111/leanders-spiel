@@ -49,6 +49,14 @@ const C_BEAV_SLAP = { fur: BeaverCfg.slapFur, mid: BeaverCfg.slapMid, dark: Beav
 const LOG_CAP = 22;
 const WAVE_CAP = 30;
 
+// Eine Zahl pro Angriff: Zeichnen und Trefferrechnung lesen dieselbe Konstante (Hausregel Welt 62)
+const LOG_R = 14;                        // Radius eines rollenden Stamms
+const LOG_LANE_W = 2 * (LOG_R + 14);     // angesagte Bahnbreite = Stamm + Marks halbe Breite (28/2)
+const WALL_L = 74, WALL_T = 16;          // Laenge und Dicke einer Holzwand
+const WAVE_R_SMALL = 17;                 // Radius einer kleinen Welle
+const SLAP_R = 96;                       // Boss: Kreis des Schwanzklatschers (Ansage = Treffer)
+const SLAP_R_SMALL = 30;                 // kleiner Biber: derselbe Kreis in klein
+
 const BeaverArt = {
     // Schaden an Mark ueber die Engine (Wackeln, Ton, roter Rand); ohne Engine direkt.
     hurt(player, amount, angle, force) {
@@ -485,7 +493,7 @@ class RollingLog extends Projectile {
     constructor(x, y, angle, speed, damage, shove) {
         const sp = speed || 190;
         super(x, y, Math.cos(angle) * sp, Math.sin(angle) * sp, damage || 1, 'enemy', 120);
-        this.radius = 14;
+        this.radius = LOG_R;
         this.lifetime = 2.6;
         this.shove = shove === undefined ? 26 : shove;
         this.rot = Math.random() * TAU;
@@ -515,7 +523,7 @@ class RollingLog extends Projectile {
             const w = c.w || 20, h = c.h || 20;
             if (Math.hypot(this.x - (c.x + w / 2), this.y - (c.y + h / 2)) >= this.radius + Math.max(w, h) / 2 + 2) continue;
             BeaverArt.shove({ ref: c }, this.vx, this.vy, this.shove, worldRef);
-            BeaverArt.hitCompanion(c, this.damage);
+            if (this.damage > 0) BeaverArt.hitCompanion(c, this.damage);
             BeaverArt.chipFx(this.x, this.y, 9);
             this.dead = true;
             return;
@@ -539,11 +547,16 @@ class RollingLog extends Projectile {
 // Lauft geradeaus, schiebt alles beiseite, das sie trifft, und zieht dabei Leben.
 // big = true fuer die Flutwelle des Dammbruchs (hoher, breiter, schiebt weiter).
 class WaterWave extends Projectile {
-    constructor(x, y, angle, speed, damage, shove, big) {
+    // maxRange = hoechstens so weit weg vom Startpunkt (0 = unbegrenzt). damage 0 = schiebt nur.
+    constructor(x, y, angle, speed, damage, shove, big, maxRange) {
         const sp = speed || 118;
-        super(x, y, Math.cos(angle) * sp, Math.sin(angle) * sp, damage || 1, 'enemy', 140);
+        // owner 'lobber' (Muster js/unicorn.js:423): die Engine prueft fuer diese Welle keine
+        // Treffer und loescht sie nicht am Spieler - sie schiebt auch hinter Mark weiter.
+        super(x, y, Math.cos(angle) * sp, Math.sin(angle) * sp, damage || 0, 'lobber', 140);
         this.big = !!big;
-        this.radius = this.big ? 26 : 17;
+        this.x0 = x; this.y0 = y;
+        this.maxRange = maxRange || 0;
+        this.radius = this.big ? 26 : WAVE_R_SMALL;
         this.lifetime = this.big ? 3.2 : 1.9;
         this.shove = shove === undefined ? 34 : shove;
         this.seed = Math.random() * 10;
@@ -556,11 +569,16 @@ class WaterWave extends Projectile {
         const worldRef = world || (typeof Game !== 'undefined' ? Game.world : null);
         const player = typeof Game !== 'undefined' ? Game.player : null;
         const R = this.radius * (this.big ? 1.15 : 1);
+        if (this.maxRange && Math.hypot(this.x - this.x0, this.y - this.y0) >= this.maxRange) {
+            BeaverArt.splashFx(this.x, this.y, this.radius * 0.8);
+            this.dead = true;
+            return;
+        }
         if (player && !player.dead && this.hit.indexOf(player) < 0) {
             const cx = player.x + player.w / 2, cy = player.y + player.h / 2;
             if (Math.hypot(this.x - cx, this.y - cy) < R + player.w / 2) {
                 this.hit.push(player);
-                BeaverArt.hurt(player, this.damage, Math.atan2(this.vy, this.vx), 150);
+                if (this.damage > 0) BeaverArt.hurt(player, this.damage, Math.atan2(this.vy, this.vx), 150);
                 BeaverArt.shove({ ref: player }, this.vx, this.vy, this.shove, worldRef);
                 BeaverArt.splashFx(cx, cy, R);
                 return;
@@ -602,8 +620,8 @@ class WoodWall {
     constructor(x, y, horiz, life) {
         this.beaverWall = true;
         this.horiz = horiz !== false;
-        this.w = this.horiz ? 74 : 16;
-        this.h = this.horiz ? 16 : 74;
+        this.w = this.horiz ? WALL_L : WALL_T;
+        this.h = this.horiz ? WALL_T : WALL_L;
         this.x = x - this.w / 2;
         this.y = y - this.h / 2;
         this.life = life || 5.4;
@@ -614,10 +632,18 @@ class WoodWall {
     }
 
     update(dt, world, player, enemies) {
-        if (this.gone) return;
+        if (this.gone) {
+            // main.js entfernt props nie selbst (js/main.js:1827, 2675) - der Erzeuger raumt auf.
+            if (typeof Game !== 'undefined' && Game.props) {
+                const i = Game.props.indexOf(this);
+                if (i >= 0) Game.props.splice(i, 1);
+            }
+            return;
+        }
         this.age += dt;
         this.rise = clamp(this.age / 0.4, 0, 1);
-        if (this.age >= this.life) {
+        // Der Sieg ueber den Ingenieur laesst den Damm zerfallen: keine Wand schiebt danach weiter.
+        if (this.age >= this.life || (typeof Game !== 'undefined' && Game.bossDefeated)) {
             this.gone = true;
             BeaverArt.chipFx(this.x + this.w / 2, this.y + this.h / 2, 14);
             BeaverArt.shake(2.4, 0.1);
@@ -654,7 +680,7 @@ class WoodWall {
         ctx.save();
         ctx.translate(cx, cy);
         if (!this.horiz) ctx.rotate(Math.PI / 2);
-        const L = 74, H = 16 * grow * (0.7 + 0.3 * old);
+        const L = WALL_L, H = WALL_T * grow * (0.7 + 0.3 * old);
         // drei Bretter uebereinander, zwei Pfosten davor
         for (let i = 0; i < 3; i++) {
             const yy = -H / 2 + (i + 0.5) * (H / 3) - H * 0.06;
@@ -794,9 +820,12 @@ class Beaver extends Enemy {
             case 'slapWind':
                 if (this.stateT <= 0) {
                     const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
+                    this.hitOnce = [];
+                    BeaverArt.areaHit(mx, my, SLAP_R_SMALL, this.damage, this.hitOnce, 26, world);
                     if (list && this._unterCap(list, WAVE_CAP, WaterWave)) {
                         const a = Math.atan2(this.dir.y, this.dir.x);
-                        list.push(new WaterWave(mx + this.dir.x * 16, my + this.dir.y * 16, a, this.golden ? 138 : 118, 1, this.golden ? 44 : 34, false));
+                        const w = new WaterWave(mx + this.dir.x * 4, my + this.dir.y * 4, a, this.golden ? 138 : 118, 0, this.golden ? 44 : 34, false, 0);
+                        w.maxRange = Math.max(6, SLAP_R_SMALL - 4 - w.radius);   // die Welle endet an der Ansage
                         BeaverArt.splashFx(mx, my + 8, 30);
                         BeaverArt.shake(3.0, 0.14);
                     }
@@ -878,7 +907,7 @@ class Beaver extends Enemy {
         const s = camera.worldToScreen(this.centerX(), this.centerY());
         if (st === 'rollWind') {
             const len = Kit915.laneLength(this, this.dir.x, this.dir.y, typeof Game !== 'undefined' ? Game.world : null, 300);
-            LateWorldArt.lane(ctx, s.x, s.y, Math.atan2(this.dir.y, this.dir.x), Math.max(40, len), 32, k, BeaverCfg.warnWood);
+            LateWorldArt.lane(ctx, s.x, s.y, Math.atan2(this.dir.y, this.dir.x), Math.max(40, len), LOG_LANE_W, k, BeaverCfg.warnWood);
             return;
         }
         if (st === 'biteWind' || st === 'bite') {
@@ -891,7 +920,7 @@ class Beaver extends Enemy {
         if (st === 'slapWind' || st === 'slap') {
             Art.ring(ctx, s.x, s.y + 6, 16 + 14 * k, BeaverCfg.water, 2.6, 0.35 + 0.35 * k);
             if (st === 'slapWind') {
-                LateWorldArt.warn(ctx, s.x, s.y + 6, 30, k, BeaverCfg.warnPush);
+                LateWorldArt.warn(ctx, s.x, s.y + 6, SLAP_R_SMALL, k, BeaverCfg.warnPush);
                 LateWorldArt.chevrons(ctx, s.x, s.y, Math.atan2(this.dir.y, this.dir.x), k, BeaverCfg.warnPush);
             }
         }
@@ -984,6 +1013,7 @@ class BossBeaverEngineer extends Enemy {
         this.moving = false;
         this.angry = 0;
         this.bigHits = 0;
+        this.hitOnce = [];
         // Holzwand
         this.wallSpots = [];
         // Stamm-Lawine
@@ -991,7 +1021,7 @@ class BossBeaverEngineer extends Enemy {
         this.logLeft = 0;
         this.logT = 0;
         // Schwanzklatscher
-        this.slapR = 96;
+        this.slapR = SLAP_R;
         // Dammbruch
         this.floodDir = 1;
         this.floodT = 0;
@@ -1023,7 +1053,6 @@ class BossBeaverEngineer extends Enemy {
 
     update(dt, world, player, enemies, projectiles) {
         this.baseUpdate(dt, world);
-        this._sweepWalls();
         if (this.dead) return;
         this.angry += ((this.phase === 2 ? 1 : 0) - this.angry) * Math.min(1, dt * 3);
         const mx = this.centerX(), my = this.centerY();
@@ -1087,15 +1116,6 @@ class BossBeaverEngineer extends Enemy {
         BeaverArt.clampToRoom(this, world);
     }
 
-    // Aufraeumen: eigene Waende aus Game.props nehmen, die nicht mehr stehen. main.js aktualsiert
-    // props vor den Gegnern, das Entfernen in diesem Bild stoert die Schleife nicht.
-    _sweepWalls() {
-        if (typeof Game === 'undefined' || !Game.props) return;
-        for (let i = Game.props.length - 1; i >= 0; i--) {
-            if (Game.props[i].beaverWall && Game.props[i].gone) Game.props.splice(i, 1);
-        }
-    }
-
     // ── Bewegung im Raum, dann der naechste grosse Angriff ──
     _walk(dt, world, player, dist, dx, dy) {
         this.moving = !player.dead;
@@ -1134,7 +1154,7 @@ class BossBeaverEngineer extends Enemy {
         const targets = BeaverArt.targets(player);
         for (let tries = 0; tries < 60 && out.length < want; tries++) {
             const horiz = Math.random() < 0.5;
-            const w = horiz ? 74 : 16, h = horiz ? 16 : 74;
+            const w = horiz ? WALL_L : WALL_T, h = horiz ? WALL_T : WALL_L;
             const x = randRange(r.x + 56, r.x + r.w - 56);
             const y = randRange(r.y + 52, r.y + r.h - 52);
             if (!BeaverArt.free(world, x, y, 26)) continue;
@@ -1210,6 +1230,9 @@ class BossBeaverEngineer extends Enemy {
         const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
         const cx = this.centerX(), cy = this.centerY();
         const n = this.phase === 2 ? 8 : 6;
+        // Der angesagte Kreis ist der Trefferkreis; die Wellen darunter schieben nur beiseite.
+        this.hitOnce = [];
+        BeaverArt.areaHit(cx, cy, this.slapR, this.damage, this.hitOnce, 46, world);
         BeaverArt.splashFx(cx, cy + 12, this.slapR);
         BeaverArt.ring(cx, cy + 10, BeaverCfg.waterLight, this.slapR, 0.42, 6);
         BeaverArt.shake(6.5, 0.26);
@@ -1219,7 +1242,8 @@ class BossBeaverEngineer extends Enemy {
             for (const p of list) if (!p.dead && p instanceof WaterWave) live++;
             if (live >= WAVE_CAP) break;
             const a = (TAU * i) / n + 0.2;
-            list.push(new WaterWave(cx + Math.cos(a) * 34, cy + Math.sin(a) * 26, a, 122, 1, this.phase === 2 ? 52 : 40, false));
+            const w = new WaterWave(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8, a, 122, 0, this.phase === 2 ? 52 : 40, false, 0);
+            w.maxRange = Math.max(6, this.slapR - 8 - w.radius);                 // die Welle endet an der Ansage
         }
     }
 
@@ -1340,7 +1364,7 @@ class BossBeaverEngineer extends Enemy {
                 const lane = this.lanes[i];
                 const p = camera.worldToScreen(lane.x, lane.y);
                 const schon = st === 'logRun' && i < this.lanes.length - this.logLeft;
-                LateWorldArt.lane(ctx, p.x, p.y, lane.a, lane.len, 34, schon ? 1 : k,
+                LateWorldArt.lane(ctx, p.x, p.y, lane.a, lane.len, LOG_LANE_W, schon ? 1 : k,
                     schon ? BeaverCfg.wood : BeaverCfg.warnWood);
                 if (!schon) Art.text(ctx, String(i + 1), p.x + Math.cos(lane.a) * 26, p.y + Math.sin(lane.a) * 26,
                     { size: 13, color: '#ffffff', outline: 'rgba(60,30,4,0.85)' });
