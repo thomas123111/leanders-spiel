@@ -615,11 +615,12 @@ class BubbleShot extends Projectile {
 // Fliegt genau die Bahn, die vorher als Warnbahn zu sehen war. Trifft Mark über die Engine
 // (Besitzer 'enemy'), Freunde werden im eigenen update getroffen – ohne jeden Zusatz-Zustand.
 class TridentSpike extends Projectile {
-    constructor(x, y, angle, speed, damage) {
+    constructor(x, y, angle, speed, damage, reach) {
         const sp = speed || 208;
         super(x, y, Math.cos(angle) * sp, Math.sin(angle) * sp, damage || 1, 'enemy', 130);
         this.radius = 8;
-        this.lifetime = 2.4;
+        this.reach = reach || 250;
+        this.lifetime = Math.max(0.2, this.reach / sp);   // Flug endet auf der angesagten Bahn
         this.seed = Math.random() * 10;
         this.angle = angle;
     }
@@ -709,6 +710,7 @@ class MegaWhirlpool extends Projectile {
         this.seed = Math.random() * 10;
         this.grabbed = [];               // [{ref, cool}] Schonfrist je Person
         this.coreR = 30;
+        this.unterFiguren = false;       // die Koenigin zieht den Wirbel unter die Figuren
     }
 
     _coolFor(ref) {
@@ -762,11 +764,12 @@ class MegaWhirlpool extends Projectile {
         MermaidArt.ring(this.x, this.y, MermaidCfg.foam, this.R * 0.8, 0.34, 5);
     }
 
-    // Der Wirbel liegt unter den Figuren, damit man sie noch sieht (main.js ruft drawUnder auf,
-    // solange das Objekt in der Geschoss-Liste steht – gezeichnet wird es hier).
+    // main.js zeichnet Geschosse ueber den Figuren; die Koenigin ruft drawUnder() frueher auf,
+    // damit der Wirbel hinter dem liegt, den er dreht (und Mark darin noch sieht).
     drawUnder(ctx, camera) { this.draw(ctx, camera); }
 
     draw(ctx, camera) {
+        if (this.unterFiguren) return;
         const p = camera.worldToScreen(this.x, this.y);
         const k = clamp(1 - this.lifetime / this.lifeFull, 0, 1);
         let grabbed = false;
@@ -951,7 +954,10 @@ class Mermaid extends Enemy {
         const near = MermaidArt.nearTarget(player, mx, my, 340);
         const a = near ? Math.atan2(near.t.y - my, near.t.x - mx) : Math.atan2(0, this.face);
         MermaidArt.burst(mx, my, [MermaidCfg.foam, MermaidCfg.waterLight, '#ffffff'], 7, 90, 0.36, { kind: 'bubble', size: 3 });
-        if (!list || list.length > BUBBLE_CAP) return;
+        if (!list) return;
+        let unterwegs = 0;
+        for (const q of list) if (q instanceof BubbleShot) unterwegs++;
+        if (unterwegs >= BUBBLE_CAP) return;
         list.push(new BubbleShot(mx, my, a, this.blackFin ? 142 : 126, this.blackFin ? 3.4 : 3, 1));
     }
 
@@ -1085,8 +1091,6 @@ class BossMermaidQueen extends Enemy {
         this.arcHit = [];
     }
 
-    static room(world) { return MermaidArt.room(world); }
-
     _set(state, dur) {
         this.state = state;
         this.stateT = dur;
@@ -1156,7 +1160,11 @@ class BossMermaidQueen extends Enemy {
     update(dt, world, player, enemies, projectiles) {
         this.baseUpdate(dt, world);
         if (this.dead) {
-            if (this.whirlObj) { this.whirlObj.lifetime = Math.min(this.whirlObj.lifetime, 0.3); this.whirlObj = null; }
+            if (this.whirlObj) {
+                this.whirlObj.unterFiguren = false;      // ohne Koenigin faellt es aufs Geschoss-Bild zurueck
+                this.whirlObj.lifetime = Math.min(this.whirlObj.lifetime, 0.3);
+                this.whirlObj = null;
+            }
             return;
         }
         const mx = this.centerX(), my = this.centerY();
@@ -1264,10 +1272,13 @@ class BossMermaidQueen extends Enemy {
         MermaidArt.shake(3.4, 0.16);
         this.tridentInHand = false;
         if (!list) return;
+        let frei = TRIDENT_CAP;
+        for (const q of list) if (q instanceof TridentSpike) frei--;
         for (const s of this.spikes) {
-            if (list.length > TRIDENT_CAP) break;
+            if (frei <= 0) break;
+            frei--;
             list.push(new TridentSpike(m.x + Math.cos(s.a) * 12, m.y + Math.sin(s.a) * 12, s.a,
-                this.phase === 2 ? 224 : 206, 1));
+                this.phase === 2 ? 224 : 206, 1, Math.max(60, s.len - 12)));
         }
     }
 
@@ -1333,6 +1344,10 @@ class BossMermaidQueen extends Enemy {
         if (this.dead) return;
         const st = this.state;
         const k = this._k();
+        if (this.whirlObj && !this.whirlObj.dead) {
+            this.whirlObj.unterFiguren = true;
+            this.whirlObj.drawUnder(ctx, camera);
+        }
         if (st === 'tridentWind' || st === 'tridentThrow') {
             const m = this._muzzle();
             const p = camera.worldToScreen(m.x, m.y);
