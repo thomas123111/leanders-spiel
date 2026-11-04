@@ -40,7 +40,8 @@ const UIProgress = {
             tiles += `<span class="pg-dtile${cls}${r.jewels ? ' gem' : ''}">
                 <i>${Progress.rewardIcon(r)}</i><b>${this._dailyShort(r)}</b>
                 ${i < got ? '<s class="pg-dcheck">✓</s>' : ''}
-                ${i === got ? '<span class="pg-dhint">nach der nächsten Runde</span>' : ''}
+                ${i === got ? `<span class="pg-dhint">${(typeof Game !== 'undefined' && Game.activeMode)
+                    ? 'nach der nächsten Runde' : 'nach einer gewonnenen Welt'}</span>` : ''}
             </span>`;
         }
         return `<div class="pg-daily">

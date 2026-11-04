@@ -413,10 +413,13 @@ const Progress = {
     },
     megaIndexForDate(d) { return this.megaIndexForWeek(this.radWeekKey(d)); },
     // Ganze Tage bis zum nächsten Wochenbeginn (Montag Mitternacht, Ortszeit) – für „noch 3 Tage“.
+    // Gerechnet wird von Mitternacht zu Mitternacht und gerundet, damit die Zeitumstellung
+    // (24,5 bzw. 23,5 Stunden) nicht einen Tag zu viel anzeigt.
     megaDaysLeft() {
         const now = new Date();
-        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (8 - (now.getDay() || 7)), 0, 0, 0, 0);
-        return Math.max(1, Math.ceil((mon.getTime() - now.getTime()) / 86400000));
+        const heute = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (8 - (now.getDay() || 7))).getTime();
+        return Math.max(1, Math.round((mon - heute) / 86400000));
     },
     // Neue Woche: das nächste Mega-Quest der Reihe, sein Zähler beginnt beim Stand des Wochenbeginns.
     _ensureMega() {
