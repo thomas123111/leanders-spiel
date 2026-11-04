@@ -1010,12 +1010,13 @@ class BossGiantHamster extends Enemy {
         const st = this.state;
         if (!this.dead && st === 'rollAim' && this.rollDir) {
             const p = camera.worldToScreen(this.centerX(), this.centerY());
-            LateWorldArt.lane(ctx, p.x, p.y, Math.atan2(this.rollDir.y, this.rollDir.x), this.rollLen, 58, this._k(), HamsterCfg.warn);
+            // Breite = Trefferzone des Rads (44 plus halbe Spielerbreite), damit die Bahn haelt, was sie verspricht
+            LateWorldArt.lane(ctx, p.x, p.y, Math.atan2(this.rollDir.y, this.rollDir.x), this.rollLen, 104, this._k(), HamsterCfg.warn);
         }
         // Laedt er schon, ist die Bahn weg: das Rad selbst ist die Gefahr, kein neuer Zielbalken
         if (!this.dead && st === 'roll' && this.rollDir) {
             const p = camera.worldToScreen(this.centerX() - this.rollDir.x * 52, this.centerY() - this.rollDir.y * 52);
-            LateWorldArt.lane(ctx, p.x, p.y, Math.atan2(this.rollDir.y, this.rollDir.x), 104, 46, 0.2, HamsterCfg.warn);
+            LateWorldArt.lane(ctx, p.x, p.y, Math.atan2(this.rollDir.y, this.rollDir.x), 104, 92, 0.2, HamsterCfg.warn);
         }
         if (this.dead) return;
         if (st === 'seedWind') {
