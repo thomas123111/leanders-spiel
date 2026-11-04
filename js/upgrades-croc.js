@@ -1417,12 +1417,18 @@ registerUpgrade({
         if (!c.croc) return;
         const k = c.croc;
         const effekte = new CrocEffekte();
-        let bereit = 3, rollt = 0, winkel = k.facingAngle || 0, dreh = 0;
+        let bereit = 3, rollt = 0, winkel = k.facingAngle || 0, dreh = 0, grundTempo = k.speed;
         const getroffen = [];
         const strecke = CROC26_TEMPO * CROC26_DAUER;
+        const ausrollen = () => {                     // die Folge-Ki darf die Kugel nicht zurueckziehen
+            if (k.speed === 0) k.speed = grundTempo;
+        };
         k.hooks.onUpdate.push(dt => {
             effekte.update(dt);
-            if (!CrocUp.handlungsfahig(k)) { rollt = 0; k._panzerrolle = 0; return; }
+            if (!CrocUp.handlungsfahig(k)) {          // eine abgebrochene Rolle kostet dieselbe Pause
+                if (rollt > 0) { bereit = CROC26_TAKT; ausrollen(); }
+                rollt = 0; k._panzerrolle = 0; return;
+            }
             if (rollt > 0) {
                 rollt -= dt;
                 dreh += dt * 13;
@@ -1435,8 +1441,15 @@ registerUpgrade({
                     if (!e || e.dead || getroffen.indexOf(e) >= 0) continue;
                     if (Math.hypot(e.centerX() - k.centerX(), e.centerY() - k.centerY()) >
                         CROC26_RADIUS + Math.max(e.w, e.h) / 2) continue;
-                    getroffen.push(e);
+                    // durch eine Mauer hindurch rollt sie niemanden um
+                    if (Game.world && !Juri.lineClear(Game.world, k.centerX(), k.centerY(),
+                        e.centerX(), e.centerY())) continue;
+                    const lebendVorher = e.hp;
                     e.takeDamage(CROC26_SCHADEN, winkel, e.isBoss ? 90 : 320);
+                    // Schutzzeit schluckt den Treffer: dann ist er nicht verbraucht und die Kugel
+                    // trifft ihn im nächsten Bild erneut
+                    if (e.hp === lebendVorher && !e.dead) continue;
+                    getroffen.push(e);
                     if (typeof FX !== 'undefined') {
                         FX.burst(e.centerX(), e.centerY(), ['#c8904a', '#ffe9a8'], 6, 110, 0.4, { kind: 'smoke', size: 4 });
                     }
@@ -1445,6 +1458,7 @@ registerUpgrade({
                     bereit = CROC26_TAKT;                 // Abklingzeit bis zur nächsten Rolle
                     getroffen.length = 0;
                     k._panzerrolle = 0;                   // Merker für Zeichnung und Probe
+                    ausrollen();
                     if (typeof FX !== 'undefined') {
                         FX.ring(k.centerX(), k.centerY(), '#c8904a', CROC26_RADIUS + 10, 0.35, 3);
                     }
@@ -1470,6 +1484,8 @@ registerUpgrade({
             rollt = dauer;
             dreh = 0;
             getroffen.length = 0;
+            grundTempo = k.speed;               // Tempo in diesem Augenblick, inklusive anderer Wirkungen
+            k.speed = 0;                        // die Folge-Ki (js/entities.js:3411) darf die Kugel nicht zurueckziehen
             k.facingAngle = winkel;
             k._panzerrolle = 1;
             if (typeof FX !== 'undefined') {
