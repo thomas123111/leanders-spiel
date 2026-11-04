@@ -711,6 +711,7 @@ class MegaWhirlpool extends Projectile {
         this.grabbed = [];               // [{ref, cool}] Schonfrist je Person
         this.coreR = 30;
         this.unterFiguren = false;       // die Koenigin zieht den Wirbel unter die Figuren
+        this.ownerBoss = null;           // die Koenigin selbst – mit ihr ist der Wirbel weg
     }
 
     _coolFor(ref) {
@@ -723,7 +724,9 @@ class MegaWhirlpool extends Projectile {
     update(dt, world) {
         this.age += dt;
         this.lifetime -= dt;
-        if (this.lifetime <= 0) { this._end(); this.dead = true; return; }
+        // Die Koenigin ist tot -> der Wirbel endet selbst, sonst saugt ein unsichtbarer Wirbel weiter
+        if (this.ownerBoss && this.ownerBoss.dead) { this.unterFiguren = false; this.lifetime = 0; }
+        if (this.lifetime <= 0) { this.unterFiguren = false; this._end(); this.dead = true; return; }
         const player = typeof Game !== 'undefined' ? Game.player : null;
         for (const t of MermaidArt.targets(player)) {
             for (const o of this.grabbed) if (o.ref === t.ref && o.cool > 0) o.cool -= dt;
@@ -1160,11 +1163,7 @@ class BossMermaidQueen extends Enemy {
     update(dt, world, player, enemies, projectiles) {
         this.baseUpdate(dt, world);
         if (this.dead) {
-            if (this.whirlObj) {
-                this.whirlObj.unterFiguren = false;      // ohne Koenigin faellt es aufs Geschoss-Bild zurueck
-                this.whirlObj.lifetime = Math.min(this.whirlObj.lifetime, 0.3);
-                this.whirlObj = null;
-            }
+            // Der Wirbel endet im eigenen update, sobald die Koenigin tot ist (tote Bosse laufen hier nicht).
             return;
         }
         const mx = this.centerX(), my = this.centerY();
@@ -1297,6 +1296,7 @@ class BossMermaidQueen extends Enemy {
         if (!list) return;
         this.whirlObj = new MegaWhirlpool(w.x, w.y, this.whirlR, this.phase === 2 ? 3.8 : 3.1,
             this.phase === 2 ? 140 : 118, 1);
+        this.whirlObj.ownerBoss = this;
         list.push(this.whirlObj);
     }
 
