@@ -385,7 +385,7 @@ const UI = {
                 <p>Jedes Extra, das man kaufen kann, hast du schon. Der Rest ist Belohnung in einer Welt
                 und steht nicht zum Kauf – im Menü „Waffen“ suchst du für jede Figur ihr Extra aus.</p></div></div></div>`;
         }
-        return upCards;
+        return upCards + this._extShopCards('up');
     },
 
     // ── Abteilung Coinshop ──

@@ -388,7 +388,7 @@ const UIProgress = {
     },
 
     // Kleine ruhige Figur, scharf über devicePixelRatio, einmal gezeichnet (wie das Karussell der Startseite)
-    _drawHero(cv, id) {
+    _drawHero(cv, id, haut) {
         if (!cv || !id) return;
         const w = cv.clientWidth || 110;
         const h = cv.clientHeight || 100;
@@ -422,7 +422,14 @@ const UIProgress = {
             o.moving = false;
             o.target = null;
         }
-        try { o.draw(ctx, cam); } catch (e) { /* Figur kam nicht klar: Platz bleibt leer */ }
+        // Haut für dieses eine Bild anziehen (js/skins.js). Ohne das Wort haut = das, was die Figur gerade trägt.
+        const SK = typeof Skins !== 'undefined' && Skins;
+        const zeigen = SK && haut !== undefined;
+        if (zeigen) SK.vorschauAn(id, haut);
+        try {
+            o.draw(ctx, cam);
+        } catch (e) { /* Figur kam nicht klar: Platz bleibt leer */ }
+        finally { if (zeigen) SK.vorschauZurueck(); }
         ctx.restore();
     },
 };

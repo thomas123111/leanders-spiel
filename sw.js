@@ -14,6 +14,7 @@ const CORE = [
     './icons/icon-512.png',
     ...['game.css', 'box.css', 'rad.css', 'end.css', 'progress.css', 'waffen.css'].map(n => './css/' + n + V),
     './css/shop2.css' + V,     // Shop mit Abteilungen (eigens genannt, damit die Datei in CORE steht)
+    './js/skins.js' + V,        // Kostüme der vier Figuren (eigens genannt, damit die Datei in CORE steht)
     './js/shop-felder.js' + V, // Fragezeichen-Felder im Coinshop (eigens genannt, damit die Datei in CORE steht)
     './js/shop-woche.js' + V,  // Wochenangebote in der Wochenbelohnung (eigens genannt, damit die Datei in CORE steht)
     // Jede Datei mit ihrer Endung genannt, damit der Tor-Lauf jede einzelne in CORE nachweisen kann
