@@ -1757,22 +1757,268 @@ registerUpgrade({
 
 // ══════════════════════════════════════════════════════════════════════════
 // ── juri26 Hamsterrad-Sprint (Welt 60) und juri27 Feder-Wirbel (Welt 64) ──
-// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
-// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
-// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// Ideen von Leander (03.11.2026), Wirkungen gebaut im Auftrag u1 (04.11.2026).
+// Als Weltbelohnungen (`welt`) sind sie nicht im Shop kaufbar.
 // ══════════════════════════════════════════════════════════════════════════
-registerUpgrade({
-    id: 'juri26', figur: 'juri', name: 'Hamsterrad-Sprint', emoji: '💨', welt: 60,
-    text: 'Juri rennt drei Sekunden lang doppelt so schnell und rempelt dabei die Gegner um.',
-    where: 'Welt 60 schaffen',
-    istFrei: g => !!g.unlockedHamsterSprint,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 60) */ },
-});
 
-registerUpgrade({
-    id: 'juri27', figur: 'juri', name: 'Feder-Wirbel', emoji: '🪶', welt: 64,
-    text: 'Juris Hammerschlag wirbelt Federn auf, die die Gegner rundherum eine Sekunde lang verwirren.',
-    where: 'Welt 64 schaffen',
-    istFrei: g => !!g.unlockedFeatherWhirl,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 64) */ },
-});
+// ── juri26 Hamsterrad-Sprint: alle paar Sekunden drei Sekunden doppeltes Tempo mit Rempler ──
+(() => {
+    const RAD = {
+        start: 1.5,      // Sekunden nach dem Weltstart bis zum ersten Sprint
+        pause: 5,        // Sekunden bis zum nächsten Sprint
+        dauer: 3,        // Sekunden rennt Juri doppelt so schnell
+        faktor: 2,       // doppeltes Tempo
+        reichweite: 12,  // px über die eigene Figur hinaus: hier gilt ein Gegner als berührt
+        schaden: 2,      // Leben pro Rempler
+        schub: 300,      // px pro Sekunde für weggestoßene Gegner
+        bossSchub: 95,   // Bosse rempelt Juri nur an
+        abstand: 0.45,   // Sekunden, bis derselbe Gegner wieder angestoßen wird
+    };
+
+    // Kleines Hamsterlaufrad: Ring mit Speichen, dreht sich unter Juri
+    function laufrad(ctx, x, y, r, drehung) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,214,120,0.95)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.42, 0, TAU);   // hintere Strebe bis zur Achse
+        ctx.stroke();
+        ctx.translate(x, y);
+        ctx.rotate(drehung);
+        ctx.strokeStyle = '#ffe6a8';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,224,140,0.85)';
+        ctx.lineWidth = 1.2;
+        for (let k = 0; k < 6; k++) {
+            const a = k * TAU / 6;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.18);
+            ctx.lineTo(Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94);
+            ctx.stroke();
+        }
+        ctx.restore();
+        Art.glow(ctx, x, y, r * 1.7, 'rgba(255,214,120,0.35)', 0.5);
+    }
+
+    registerUpgrade({
+        id: 'juri26', figur: 'juri', name: 'Hamsterrad-Sprint', emoji: '💨', welt: 60,
+        text: 'Juri rennt drei Sekunden lang doppelt so schnell und rempelt dabei die Gegner um.',
+        where: 'Welt 60 schaffen',
+        istFrei: g => !!g.unlockedHamsterSprint,
+        apply(c) {
+            if (!c.juri) return;
+            const juri = c.juri;
+            // Steht Juri beim Weltstart in einer Soßenpfütze, ist seine Geschwindigkeit schon gebremst:
+            // dann gilt der gemerkte Grundwert der Pfütze als Ausgangstempo.
+            const grundTempo = juri.noodleSauceBase !== undefined ? juri.noodleSauceBase : juri.speed;
+            const zustand = { rest: 0, warte: RAD.start, drehung: 0 };
+            juri._hamsterrad = zustand;   // für die Messung von außen
+            const angestossen = new Map();   // Gegner -> Sekunden bis zum nächsten Rempler
+
+            // Die Nudel-Soße schreibt die Geschwindigkeit jeden Bild-Takt aus ihrem gemerkten Grundwert
+            // (js/noodle.js sauceSlow). Der Sprint wird dort deshalb über denselben Wert verdoppelt und
+            // beim Ende wieder zurückgesetzt - sonst bliebe beim Verlassen der Pfütze das doppelte Tempo
+            // für den Rest der Runde hängen.
+            function tempoSetzen(wert) {
+                if (juri.noodleSauceBase !== undefined) juri.noodleSauceBase = wert;
+                juri.speed = wert;
+            }
+
+            function sprintLos() {
+                zustand.rest = RAD.dauer;
+                tempoSetzen(grundTempo * RAD.faktor);
+                if (typeof FX !== 'undefined') {
+                    FX.burst(juri.centerX(), juri.y + juri.h - 2, ['#ffe6a8', '#ffffff'], 8, 90, 0.4, { kind: 'smoke', size: 3 });
+                    FX.text(juri.centerX(), juri.y - 8, 'Sprint!', '#ffe6a8', 10);
+                }
+            }
+            function sprintAus() {
+                zustand.rest = 0;
+                tempoSetzen(grundTempo);
+            }
+
+            juri.hooks.onUpdate.push(dt => {
+                for (const [e, rest] of angestossen) {
+                    const neu = rest - dt;
+                    if (neu <= 0) angestossen.delete(e); else angestossen.set(e, neu);
+                }
+                // Die Pause läuft auch während K.o. oder Tod weiter - der Rhythmus hält sich an die
+                // Weltzeit, nur angefangen wird ein Sprint erst, wenn Juri wieder laufen kann.
+                if (zustand.rest <= 0 && zustand.warte > 0) zustand.warte -= dt;
+                if (juri.dead || juri.koTimer > 0) {
+                    if (zustand.rest > 0) sprintAus();
+                    return;
+                }
+                if (zustand.rest > 0) {
+                    zustand.rest -= dt;
+                    if (zustand.rest <= 0) { sprintAus(); return; }
+                } else {
+                    if (zustand.warte > 0) return;
+                    zustand.warte = RAD.pause;
+                    sprintLos();
+                }
+                // Im Sprint umrennen, was im Weg steht: Schaden und Wegschubsen
+                zustand.drehung += dt * 16;
+                for (const e of juriGegnerUm(juri.centerX(), juri.centerY(), RAD.reichweite)) {
+                    if (angestossen.has(e)) continue;
+                    angestossen.set(e, RAD.abstand);
+                    const w = Math.atan2(e.centerY() - juri.centerY(), e.centerX() - juri.centerX());
+                    if (!(e.iFrames > 0)) e.takeDamage(RAD.schaden, w, e.isBoss ? RAD.bossSchub : RAD.schub);
+                    else knockBack(e, w, e.isBoss ? RAD.bossSchub : RAD.schub);
+                    if (typeof FX !== 'undefined') {
+                        FX.burst(e.centerX(), e.centerY(), ['#ffe6a8', '#ffffff'], 5, 110, 0.35, { kind: 'spark' });
+                    }
+                }
+                if (Math.random() < 0.3 && typeof FX !== 'undefined') {
+                    FX.burst(juri.centerX() - (juri.faceX || 1) * 10, juri.y + juri.h - 3,
+                        ['#ffffff', '#cfe4ff'], 1, 30, 0.35, { kind: 'smoke', size: 3 });
+                }
+            });
+            juri.hooks.onDraw.push(ctx => {
+                if (!(zustand.rest > 0)) return;
+                const camera = Game.camera;
+                if (!camera) return;
+                const p = juriSchirm(camera, juri);
+                laufrad(ctx, p.x, p.y + juri.h * 0.42, 11, zustand.drehung);
+            });
+        },
+    });
+})();
+
+// ── juri27 Feder-Wirbel: der Hammerschlag wirbelt Federn auf und verwirrt die Gegner rundherum ──
+(() => {
+    const FEDER = {
+        reichweite: 105,   // px Umkreis um den getroffenen Gegner, den die Federn verwirren
+        zeit: 1,           // Sekunden läuft ein Gegner in die falsche Richtung
+        bossZeit: 0.4,     // Bosse laufen deutlich kürzer falsch (und lassen sich nicht festhalten)
+        schonzeit: 0.8,    // Sekunden danach darf derselbe Gegner nicht gleich wieder verwirrt werden
+        proBild: 5,        // px höchstens, die ein Gegner pro Bild zurücklaufen darf (Schutz bei Sprüngen)
+    };
+
+    // Eine Feder (kleiner Kiel mit Fahne), (x, y) = Spitze, winkel = Richtung der Feder
+    function feder(ctx, x, y, winkel, groesse, farbe) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(winkel);
+        ctx.scale(groesse, groesse);
+        ctx.fillStyle = farbe;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(3.4, -2.6, 7.2, -0.6);
+        ctx.quadraticCurveTo(3.6, 2.2, 0, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(120,90,160,0.7)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(0.4, 0);
+        ctx.lineTo(6.8, -0.5);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    registerUpgrade({
+        id: 'juri27', figur: 'juri', name: 'Feder-Wirbel', emoji: '🪶', welt: 64,
+        text: 'Juris Hammerschlag wirbelt Federn auf, die die Gegner rundherum eine Sekunde lang verwirren.',
+        where: 'Welt 64 schaffen',
+        istFrei: g => !!g.unlockedFeatherWhirl,
+        apply(c) {
+            if (!c.juri) return;
+            const juri = c.juri;
+            const federn = [];   // { x, y, alter, phase } - Federn, die am Einschlag aufliegen
+            let wirbel = 0;      // Sekunden Leuchtkreis um Juri
+
+            function verwirren(e) {
+                if (!e || e.dead || e._feder) return false;
+                if (e._federSchon > 0) return false;
+                const zeit = e.isBoss ? FEDER.bossZeit : FEDER.zeit;
+                if (!(zeit > 0)) return false;
+                // px/py ist die eigene Position NACH der letzten Korrektur: aus der Differenz
+                // zum nächsten Bild liest man, wohin der Gegner wirklich laufen wollte.
+                e._feder = { rest: zeit, px: e.x, py: e.y, phase: Math.random() * TAU };
+                return true;
+            }
+
+            juri.hooks.onHit.push(tg => {
+                const cx = tg.centerX(), cy = tg.centerY();
+                wirbel = 0.45;
+                for (let i = 0; i < 7; i++) {
+                    federn.push({ x: cx + randRange(-8, 8), y: cy + randRange(-8, 8), alter: 0, phase: Math.random() * TAU });
+                }
+                if (typeof FX !== 'undefined') {
+                    FX.burst(cx, cy, ['#ffffff', '#ffe9f4', '#c9b6ff'], 9, 120, 0.7, { kind: 'confetti', gravity: 60, size: 3 });
+                    FX.ring(cx, cy, '#ffe9f4', FEDER.reichweite, 0.35, 2);
+                }
+                let anzahl = 0;
+                for (const e of juriGegnerUm(cx, cy, FEDER.reichweite)) {
+                    if (verwirren(e)) anzahl++;
+                }
+                c.game._juri27verwirrt = anzahl;   // für die Messung von außen
+            });
+            c.game.roundHooks.onUpdate.push(dt => {
+                if (wirbel > 0) wirbel -= dt;
+                // alter ist die Lebensdauer, phase nur der Startwinkel - beides getrennt, sonst
+                // wäre ein Zufallswinkel über 1,1 eine Feder sofort wieder weg.
+                for (let i = federn.length - 1; i >= 0; i--) {
+                    federn[i].alter += dt;
+                    if (federn[i].alter > 1.1) federn.splice(i, 1);
+                }
+                c.game._juri27federn = federn.length;   // für die Messung von außen
+                for (const e of Game.enemies) {
+                    if (e._federSchon > 0) e._federSchon -= dt;
+                    const z = e._feder;
+                    if (!z) continue;
+                    z.rest -= dt;
+                    if (z.rest <= 0 || e.dead) {
+                        e._feder = null;
+                        e._federSchon = FEDER.schonzeit;
+                        if (!e.dead && typeof FX !== 'undefined') {
+                            FX.burst(e.centerX(), e.y - 2, ['#ffe9f4', '#ffffff'], 3, 40, 0.45, { kind: 'confetti', gravity: 90, size: 2 });
+                        }
+                        continue;
+                    }
+                    // Was der Gegner im letzten Bild gelaufen ist, läuft er zurück und noch einmal
+                    // in dieselbe Gegenrichtung: unterm Strich rennt er in die falsche Richtung.
+                    const dx = e.x - z.px, dy = e.y - z.py;
+                    const laenge = Math.hypot(dx, dy);
+                    if (laenge > 0.01 && e._moveWithCollision) {
+                        const k = Math.min(laenge, FEDER.proBild) * 2 / laenge;
+                        e._moveWithCollision(-dx * k, -dy * k, c.game.world);
+                    }
+                    z.px = e.x; z.py = e.y;   // Merker NACH der Korrektur, sonst schaukelt sich das auf
+                }
+            });
+            c.game.roundHooks.onDrawWorld.push((ctx, camera) => {
+                // Federn, die am Einschlag kreisen
+                for (const f of federn) {
+                    const p = camera.worldToScreen(f.x, f.y);
+                    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+                    const a = f.alter * 6 + f.phase;
+                    feder(ctx, p.x + Math.cos(a) * 9, p.y - f.alter * 14 + Math.sin(a) * 3,
+                        a * 0.6, 1.1 + f.alter, Math.sin(f.phase) > 0 ? '#ffffff' : '#ffe9f4');
+                }
+                // verwirrte Gegner: drei Federn kreisen über dem Kopf
+                for (const e of Game.enemies) {
+                    const z = e._feder;
+                    if (!z || e.dead) continue;
+                    const p = camera.worldToScreen(e.centerX(), e.y - 4);
+                    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+                    const t = Art.time * 3.4 + z.phase;
+                    for (let k = 0; k < 3; k++) {
+                        const a = t + k * TAU / 3;
+                        feder(ctx, p.x + Math.cos(a) * 11, p.y - 5 + Math.sin(a) * 4,
+                            a + Math.PI / 2, 1, k === 1 ? '#ffe9f4' : '#ffffff');
+                    }
+                }
+            });
+            juri.hooks.onDraw.push(ctx => {
+                if (!(wirbel > 0)) return;
+                const camera = Game.camera;
+                if (!camera) return;
+                const p = juriSchirm(camera, juri);
+                Art.ring(ctx, p.x, p.y, FEDER.reichweite * (1 - wirbel / 0.45) * 0.5 + 20, '#ffe9f4', 2, 0.4 + wirbel);
+            });
+        },
+    });
+})();
