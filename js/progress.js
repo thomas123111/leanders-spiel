@@ -101,6 +101,31 @@ const DAILY_QUEST_POOL = [
     { id: 'd-boxes', stat: 'boxes', icon: '🎁', text: n => `Öffne heute ${n === 1 ? 'eine Glücksbox' : n + ' Glücksboxen'}`, targets: [1, 2], xp: [10, 20] },
 ];
 
+// Mega-Quest (Wunsch von Leander, 30.10.2026): genau EINS je Kalenderwoche, in dieser Reihenfolge im
+// Wechsel, danach wieder von vorn. Dasselbe Ziel wie beim Glücksrad: die Woche zählt (Progress.radWeekKey()),
+// nicht der Tag. Gezählt wird über dieselben Lebenszeit-Zähler wie bei den Quests, aber erst ab dem Stand
+// beim Wochenbeginn (base) - genau wie die Tagesquests ab dem Tagesbeginn zählen.
+const MEGA_QUESTS = [
+    { id: 'mega-keys', stat: 'keys', target: 100, icon: '🔑',
+        text: n => `Finde ${n} Schlüssel` },
+    { id: 'mega-kills', stat: 'kills', target: 2000, icon: '👊', text: n => `Besiege ${n} Gegner` },
+    { id: 'mega-bosses', stat: 'bosses', target: 50, icon: '👹', text: n => `Besiege ${n} Bosse` },
+    { id: 'mega-flawless', stat: 'flawless', target: 30, icon: '💖', text: n => `Schaffe ${n} Welten ohne Herz zu verlieren` },
+    { id: 'mega-stars', stat: 'stars', target: 25, icon: '😈', text: n => `Öffne ${n} Böse Sterne` },
+    { id: 'mega-coins', stat: 'coins', target: 10000, icon: '🪙', text: n => `Sammle ${n} Münzen im Kampf` },
+];
+// Belohnung (Thomas, 30.10.2026): 1.000 EP plus je ein zufälliges noch fehlendes kaufbares Extra für die
+// vier Figuren - keine Weltbelohnung. Hat eine Figur keins mehr offen (oder ist der Panda nicht
+// freigeschaltet), tritt der Juwelen-Ersatz in Höhe ihres Extra-Preises an.
+const MEGA_XP = 1000;
+const MEGA_FIGURES = ['mark', 'juri', 'croc', 'panda'];
+// Zusätzlich: das erste je geschaffte Mega-Quest gibt das Neon-Krokodil, das zweite den
+// Astronauten-Panda. Die Skin-Auswahl baut ein paralleler Auftrag (Skins.geben(id)).
+const MEGA_SKINS = ['croc-neon', 'panda-astro'];
+// Erste Mega-Quest-Woche = die Woche ab Montag 2.11.2026 (ISO-Woche 45/2026): dort beginnt die
+// Reihenfolge mit den Schlüsseln, jede weitere Woche nimmt das nächste Quest.
+const MEGA_EPOCH_WEEK = 2966;
+
 // Power-Pfad: 100 Belohnungen. Erfahrung für Stufe n: 20, 20, 20, 20, 25, … (alle 4 Stufen +5), Stufe 100 = 140.
 const PATH_STEPS = 100;
 function pathCost(n) { return 20 + 5 * Math.floor((n - 1) / 4); }
@@ -148,6 +173,7 @@ const Progress = {
     dailyQ: null,               // Tagesquests: { date, list: [{ id, stat, icon, target, xp, base }], claimed: [ids] }
     round: null,                // Zähler der laufenden Runde
     rad: { week: '' },          // Glücksrad: Kalenderwoche der letzten Drehung (leer = noch nie gedreht)
+    mega: { week: '', index: 0, base: 0, claimed: false, count: 0, lastSkin: null, pendingSkins: [] },
 
     // ── Speichern ──
     load() {
@@ -168,9 +194,22 @@ const Progress = {
                 // alter Spielstand ohne das Rad: leere Woche = die erste Drehung ist gratis
                 this.rad = d.rad && typeof d.rad === 'object' && typeof d.rad.week === 'string'
                     ? { week: d.rad.week } : { week: '' };
+                // alter Spielstand ohne Mega-Quest: leere Woche = das Quest dieser Woche fängt bei 0 an
+                this.mega = d.mega && typeof d.mega === 'object' ? {
+                    week: typeof d.mega.week === 'string' ? d.mega.week : '',
+                    index: clamp(Math.floor(num(d.mega.index)), 0, MEGA_QUESTS.length - 1),
+                    base: num(d.mega.base),
+                    claimed: !!d.mega.claimed,
+                    count: num(d.mega.count),
+                    lastSkin: d.mega.lastSkin && typeof d.mega.lastSkin === 'object' && d.mega.lastSkin.id
+                        ? { id: String(d.mega.lastSkin.id), wartet: !!d.mega.lastSkin.wartet } : null,
+                    pendingSkins: Array.isArray(d.mega.pendingSkins)
+                        ? d.mega.pendingSkins.filter(x => typeof x === 'string').slice(0, MEGA_SKINS.length) : [],
+                } : { week: '', index: 0, base: 0, claimed: false, count: 0, lastSkin: null, pendingSkins: [] };
             }
         } catch (e) { /* kaputter Stand: neu beginnen */ }
         this._ensureDaily();
+        this._giveWaitingSkins();
     },
 
     save() {
@@ -178,7 +217,7 @@ const Progress = {
             localStorage.setItem(PROGRESS_KEY, JSON.stringify({
                 pp: this.pp, levels: this.levels, xp: this.xp, pathClaimed: this.pathClaimed,
                 questStep: this.questStep, stats: this.stats, daily: this.daily, boxes: this.boxes, box: this.box,
-                dailyQ: this.dailyQ, rad: this.rad,
+                dailyQ: this.dailyQ, rad: this.rad, mega: this.mega,
             }));
         } catch (e) { /* privater Modus */ }
     },
@@ -297,7 +336,8 @@ const Progress = {
     },
     allQuests() { return QUESTS.map(q => this.questState(q)); },
     claimableQuests() {
-        return this.allQuests().filter(s => s.done).length + this.dailyQuestStates().filter(s => s.done && !s.claimed).length;
+        return this.allQuests().filter(s => s.done).length + this.dailyQuestStates().filter(s => s.done && !s.claimed).length
+            + (this.megaState().done && !this.megaState().claimed ? 1 : 0);
     },
 
     // ── Tagesquests: jeden Tag 6 neue (Wunsch von Leander, 04.10.2026) ──
@@ -345,6 +385,106 @@ const Progress = {
         this.xp += s.xp;
         this.save();
         return s.xp;
+    },
+
+    // ── Mega-Quest (Wunsch von Leander, 30.10.2026: jede Woche eins, extrem schwer) ──
+    // Nummer der laufenden Woche = ganze Wochen seit dem ersten Donnerstag seit dem 1.1.1970
+    // (derselbe Wochenrechner wie beim Wochenschlüssel des Glücksrads, hier nur als Zahl).
+    megaWeekNumber(d) {
+        const t = d || new Date();
+        const day = new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()));
+        const wd = day.getUTCDay() || 7;                       // Montag = 1 … Sonntag = 7
+        day.setUTCDate(day.getUTCDate() + 4 - wd);             // auf den Donnerstag dieser Woche stellen
+        return Math.floor(day.getTime() / 604800000);
+    },
+    // Welches Mega-Quest gerade läuft: die Reihenfolge der Liste, Woche für Woche weitergedreht.
+    // Der Schlüssel ist die Woche des Glücksrads („JJJJ-Wnn“) – Reihenfolge und Woche hängen damit am
+    // exakt selben Faden (der Donnerstag der ISO-Woche zählt, wie bei radWeekKey()).
+    megaWeekNumberForKey(key) {
+        const m = /^(\d{4})-W(\d{1,2})$/.exec(String(key || ''));
+        if (!m) return this.megaWeekNumber();
+        const mon = new Date(Date.UTC(+m[1], 0, 4));
+        mon.setUTCDate(mon.getUTCDate() + (1 - (mon.getUTCDay() || 7)));      // Montag der ISO-Woche 1
+        return Math.floor((mon.getTime() + (+m[2] - 1) * 604800000 + 3 * 86400000) / 604800000);
+    },
+    megaIndexForWeek(key) {
+        const n = (this.megaWeekNumberForKey(key) - MEGA_EPOCH_WEEK) % MEGA_QUESTS.length;
+        return (n + MEGA_QUESTS.length) % MEGA_QUESTS.length;
+    },
+    megaIndexForDate(d) { return this.megaIndexForWeek(this.radWeekKey(d)); },
+    // Ganze Tage bis zum nächsten Wochenbeginn (Montag Mitternacht, Ortszeit) – für „noch 3 Tage“.
+    // Gerechnet wird von Mitternacht zu Mitternacht und gerundet, damit die Zeitumstellung
+    // (24,5 bzw. 23,5 Stunden) nicht einen Tag zu viel anzeigt.
+    megaDaysLeft() {
+        const now = new Date();
+        const heute = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (8 - (now.getDay() || 7))).getTime();
+        return Math.max(1, Math.round((mon - heute) / 86400000));
+    },
+    // Neue Woche: das nächste Mega-Quest der Reihe, sein Zähler beginnt beim Stand des Wochenbeginns.
+    _ensureMega() {
+        const week = this.radWeekKey();
+        if (this.mega.week === week) return;
+        this.mega.week = week;
+        this.mega.index = this.megaIndexForWeek(week);
+        this.mega.claimed = false;
+        this.mega.lastSkin = null;
+        this.mega.base = this.stats[MEGA_QUESTS[this.mega.index].stat] || 0;
+        this.save();
+    },
+    // Stand des Mega-Quests dieser Woche: { id, icon, text, have, target, done, claimed, xp, daysLeft, skin }
+    megaState() {
+        this._ensureMega();
+        const q = MEGA_QUESTS[this.mega.index];
+        const have = Math.max(0, (this.stats[q.stat] || 0) - this.mega.base);
+        return { id: q.id, icon: q.icon, text: q.text(q.target), have: Math.min(have, q.target), target: q.target,
+            done: have >= q.target, claimed: !!this.mega.claimed, xp: MEGA_XP, daysLeft: this.megaDaysLeft(),
+            skin: this.mega.lastSkin };
+    },
+    // Skin geben: die Skin-Auswahl kommt aus einem parallelen Auftrag. Fehlt `Skins` noch, bleibt der Skin
+    // im Spielstand als „wartet“ stehen und wird beim nächsten Laden nachgereicht (dann ist js/skins.js da).
+    _giveSkin(id) {
+        if (typeof Skins === 'undefined' || !Skins || typeof Skins.geben !== 'function') return false;
+        try { Skins.geben(id); return true; } catch (e) { return false; }
+    },
+    _giveWaitingSkins() {
+        if (!this.mega || !this.mega.pendingSkins.length) return;
+        const offen = this.mega.pendingSkins.filter(id => !this._giveSkin(id));
+        if (offen.length === this.mega.pendingSkins.length) return;    // Skins ist noch nicht da: weiter warten
+        this.mega.pendingSkins = offen;
+        const l = this.mega.lastSkin;
+        if (l && l.wartet && !offen.includes(l.id)) l.wartet = false;
+        this.save();
+    },
+    // Geschafftes Mega-Quest abholen: 1.000 EP, je ein zufälliges noch fehlendes kaufbares Extra der vier
+    // Figuren (keine Weltbelohnung; hat eine keins mehr offen oder ist der Panda nicht freigeschaltet:
+    // Juwelen in Höhe ihres Extra-Preises) und für das erste bzw. zweite Mal den besonderen Skin.
+    // Liefert { xp, upgrades: [Ids], jewels, skins: [Ids] } oder null, wenn nichts zu holen ist.
+    claimMega() {
+        const s = this.megaState();
+        if (!s.done || s.claimed) return null;
+        this.mega.claimed = true;
+        this.mega.count++;
+        const out = { xp: MEGA_XP, upgrades: [], jewels: 0, skins: [] };
+        const kaufbar = typeof upgradesToBuy === 'function' ? upgradesToBuy(Game) : [];
+        for (const figur of MEGA_FIGURES) {
+            const offen = (figur === 'panda' && !this.heroUnlocked('panda')) ? [] : kaufbar.filter(u => u.figur === figur);
+            if (!offen.length) {
+                out.jewels += typeof upgradePrice === 'function' ? upgradePrice({ figur }) : 0;
+                continue;
+            }
+            out.upgrades.push(offen[Math.floor(Math.random() * offen.length)].id);
+        }
+        if (this.mega.count <= MEGA_SKINS.length) {
+            const id = MEGA_SKINS[this.mega.count - 1];
+            out.skins.push(id);
+            const gegeben = this._giveSkin(id);
+            this.mega.lastSkin = { id, wartet: !gegeben };
+            if (!gegeben && !this.mega.pendingSkins.includes(id)) this.mega.pendingSkins.push(id);
+        }
+        this.grant({ xp: out.xp, jewels: out.jewels });
+        for (const id of out.upgrades) this.grant({ upgrade: id });
+        return out;
     },
 
     // ── Power-Pfad ──
@@ -425,10 +565,14 @@ const Progress = {
             quests.push({ id: s.quest.id, icon: s.quest.icon, text: s.text, have: s.have, target: s.target,
                 done: s.done, newlyDone: s.done && !b.done, xp: s.xp });
         }
-        // Tagesleiste: nächste Belohnung (verlorene Runden zählen nur, wenn mindestens ein Gegner besiegt wurde)
+        // Tagesleiste: nächste Belohnung. In einer WELT gibt es sie erst nach einem Sieg (Wunsch von
+        // Leander, 02.11.2026) - eine verlorene Welt bringt nichts mehr, auch keinen einzigen besiegten
+        // Gegner. In den Extra-Modi bleibt es wie bisher: dort zählt eine verlorene Runde mit, sobald
+        // mindestens ein Gegner besiegt wurde (Modi haben ein „Gewonnen“ im engeren Sinn selten).
         let daily = null;
         const d = this.dailyList();
-        if (d.got < d.list.length && (won || r.kills > 0)) {
+        const modus = typeof Game !== 'undefined' && !!Game.activeMode;
+        if (d.got < d.list.length && (won || (modus && r.kills > 0))) {
             daily = { index: d.got, ...d.list[d.got] };
             d.got++;
             this.grant(daily);

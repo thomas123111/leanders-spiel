@@ -806,6 +806,21 @@ const UI = {
         ctx.translate(x, y);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        // Neues Extra (angemeldet mit registerUpgrade in js/upgrades-*.js): sein eigenes Bild – dasselbe
+        // Symbol wie auf seiner Shop-Karte, groß und mit dem gewohnten Glanz. Die vier alten Bilder
+        // (UPGRADE_INFO, erkannt an den unlocked-Merkern) sind hier nicht angemeldet und bleiben unten.
+        const extra = (typeof upgradeKnown === 'function' && upgradeKnown(id) && !UPGRADE_INFO[id])
+            ? UPGRADE_BY_ID[id] : null;
+        if (extra && typeof extra.emoji === 'string' && extra.emoji) {
+            Art.glow(ctx, 0, 0, r * 2.1, '#ffd23f', 0.5 + 0.12 * Math.sin(t * 2.4));
+            ctx.fillStyle = '#ffffff';
+            ctx.font = Math.round(r * 1.8) + 'px "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(extra.emoji, 0, 0);
+            ctx.restore();
+            return;
+        }
         if (id === 'unlockedTripleShot') {
             // Schnell-Wurf: Baseball mit Tempo-Streifen
             ctx.strokeStyle = '#ffb01f';
