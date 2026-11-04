@@ -188,19 +188,27 @@ const ArmadilloArt = {
         return n;
     },
 
+    // Berührt die Kugel gerade eine Wand? (zwei Pixel Luft, weil die Kollision sie davor stehen lässt)
+    touchingWall(e, world) {
+        if (!world || !world.collideRect) return true;
+        return world.collideRect({ x: e.x - 2, y: e.y - 2, w: e.w + 4, h: e.h + 4 }).length > 0;
+    },
+
     // Wandabprall: Richtung spiegeln, kurz Schonzeit gegen Doppelzählen, Staub und Sterne.
+    // Gezählt wird nur ein echter Wandkontakt – beim Boss sind es genau drei Abpraller.
     bounce(e, blockX, blockY, world) {
-        if (blockX) e.dir.x = -e.dir.x;
-        if (blockY) e.dir.y = -e.dir.y;
-        if (!blockX && !blockY) { e.dir.x = -e.dir.x; e.dir.y = -e.dir.y; }
+        const wand = blockX || blockY || this.touchingWall(e, world);
+        if (blockX || !blockY) e.dir.x = -e.dir.x;
+        if (blockY || !blockX) e.dir.y = -e.dir.y;
         // kleine Wendung, damit die Kugel nicht in einer Ecke hängen bleibt
         const a = Math.atan2(e.dir.y, e.dir.x) + randRange(-0.32, 0.32);
         e.dir.x = Math.cos(a);
         e.dir.y = Math.sin(a);
         e.bounceCool = e.isBoss ? 0.2 : 0.16;
-        e.bounces++;
         if (e.rollHit) e.rollHit.length = 0;
         e._moveWithCollision(e.dir.x * 5, e.dir.y * 5, world);
+        if (!wand) return e.bounces;                             // ohne Wandkontakt: nur wenden, nicht zählen
+        e.bounces++;
         const cx = e.centerX(), cy = e.centerY();
         this.shake(e.isBoss ? 7 : 3.4, e.isBoss ? 0.24 : 0.14);
         this.burst(cx, cy, [ArmadilloCfg.dust, '#f8e4b8', '#ffffff'], e.isBoss ? 14 : 8, e.isBoss ? 195 : 130, 0.46,
@@ -578,7 +586,7 @@ class Armadillo extends Enemy {
         const moved = Math.hypot(this.x - x0, this.y - y0);
         this.spin += (moved / 15) * (this.dir.x >= 0 ? 1 : -1);
         if (this.bounceCool <= 0 && moved < Math.hypot(ddx, ddy) * 0.55) ArmadilloArt.bounce(this, blockX, blockY, world);
-        ArmadilloArt.rollTouch(this, player, 17, 2, 210, this.rollHit);
+        ArmadilloArt.rollTouch(this, player, 17, Math.max(2, this.damage), 210, this.rollHit);
         if (Math.random() < dt * 12) ArmadilloArt.dustFx(this.centerX() - this.dir.x * 14, this.y + this.h - 2);
         if (this.stateT <= 0) this._set('uncurl', 0.28);
     }
@@ -633,7 +641,6 @@ class Armadillo extends Enemy {
         const c = this._colors();
         const k = this._k();
         const ball = dead ? 0 : this._ballK();
-        const g = ArmadilloArt.geom(ball, 0);
         const tired = !dead && this.hp <= this.maxHp / 2;
         const threat = st === 'threat' ? 1 : 0;
         const wind = st === 'punchWind' ? k : 0;
