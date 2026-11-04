@@ -69,12 +69,18 @@ const SD_WHIP_WIND = 1.35;
 const SD_WHIP = 0.85;
 const SD_WHIP_R = 42;         // Welt-Einheiten: Schwungradius um die Schwanzwurzel
 const SD_WHIP_ZONE = 17;      // Trefferkreis um die Schwanzspitze
+const SD_WHIP_HIT = SD_WHIP_ZONE + 6;   // so groß wird auch angesagt
+const SD_SPOT_FREE = 40;      // freier Raum um den Auftauchpunkt (der Drache ist 104 × 84)
+const SD_SPOT_WALL = 58;      // Abstand zur Raumwand, damit der Körper nicht verschoben wird
+const SD_SPOT_WARN = 52;      // Warnkreis = halbe Drachenbreite
 const SD_WHIP_DMG = 2;
 const SD_HIDE = 0.6;
 const SD_GONE = 1.5;
 const SD_RISE = 0.8;
 const SD_LAND = 0.4;
 const SD_PULL = 66;           // Einheiten pro ECHTER Sekunde – langsam genug zum Gegengehen
+const SD_SWIRL_R = 118;       // Kreis des sichtbaren Wirbels – so weit reicht auch der Sog
+const SD_PULL_STOP = 62;      // näher kommt der Sog nicht heran: die Drachenbreite ist 104
 const SD_SCALE = 0.95;
 
 // ── Gemeinsame Helfer der Welt 62 ──
@@ -137,13 +143,13 @@ const SeahorseKit = {
 
     // Blasen-Strudel: zieht Mark langsam zur Mitte (nur Bewegung, kein Schaden, kein Zustand).
     // Die Bildzeit des Bosses läuft mit BOSS_TEMPO – der Sog rechnet in echten Sekunden.
-    pull(player, cx, cy, rate, realDt, world) {
+    pull(player, cx, cy, rate, realDt, world, range) {
         if (!player || player.dead || player.dodging || !(realDt > 0)) return false;
         const px = player.x + player.w / 2, py = player.y + player.h / 2;
         const dx = cx - px, dy = cy - py;
         const d = Math.hypot(dx, dy) || 1;
-        if (d < 30) return false;
-        const step = Math.min(rate * realDt, d - 28);
+        if (d > (range || SD_SWIRL_R) || d < SD_PULL_STOP) return false;   // nur im sichtbaren Wirbel
+        const step = Math.min(rate * realDt, d - SD_PULL_STOP);
         if (step <= 0.01) return false;
         const ux = dx / d, uy = dy / d;
         if (typeof player._moveWithCollision === 'function') player._moveWithCollision(ux * step, uy * step, world);
@@ -191,10 +197,10 @@ const SeahorseKit = {
             const d = randRange(minD, maxD);
             let x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
             if (room) {
-                x = clamp(x, room.x + 20, room.x + room.w - 20);
-                y = clamp(y, room.y + 20, room.y + room.h - 20);
+                x = clamp(x, room.x + SD_SPOT_WALL, room.x + room.w - SD_SPOT_WALL);
+                y = clamp(y, room.y + SD_SPOT_WALL, room.y + room.h - SD_SPOT_WALL);
             }
-            if (SeahorseKit.free(world, x, y, 14)) return { x, y };
+            if (SeahorseKit.free(world, x, y, SD_SPOT_FREE)) return { x, y };
         }
         return { x: cx, y: cy };
     },
@@ -316,7 +322,7 @@ const SeahorseKit = {
             }
             g.lineTo(P[3].x - P[3].r * 0.7, P[3].y);
             g.closePath();
-        }, { x: -11, y: -7, w: 12, h: 14 }, SeahorseCfg.fin, { lineWidth: lw * 0.8, alpha: 0.9 });
+        }, { x: -11, y: -7, w: 12, h: 14 }, SeahorseCfg.fin, { lineWidth: lw * 0.8 });
         // Körper: eine klare Silhouette aus der Punktfolge
         Art.shape(ctx, g => SeahorseKit.lobedPath(g, P, P.map(q => q.r)),
             { x: -9, y: -18, w: 15, h: 29 }, c.body, { glossy: true, lineWidth: lw });
@@ -543,11 +549,14 @@ const SeahorseKit = {
 // ── Fliegende Blase ──
 // ══════════════════════════════════════════
 
-// Eigener Flugeigner (owner 'lobber' wie in js/monkey.js): die Engine prüft für ihn keine Treffer,
-// deshalb platzt die Blase auch an Juri und dem Schattenkrokodil – getroffen wird hier selbst.
+// Juri und das Schattenkrokodil schlagen die Blase aus dem Feld (js/upgrades-juri.js erkennt das
+// eigene update()); der Treffer selbst wird in update() geprüft.
 class SeaBubble extends Projectile {
     constructor(x, y, vx, vy, big) {
-        super(x, y, vx, vy, SEA_BUBBLE_DMG, 'enemy', 110);
+        // Eigener Flugeigner (owner 'lobber' wie in js/monkey.js und js/bee.js): die Engine prüft für
+        // ihn keinen Treffer, den prüft update() selbst. Sonst dreht Marks Spiegel-Schild
+        // (js/upgrades-mark.js) die Blase auf 'player' um, und sie würde Mark selbst verfolgen.
+        super(x, y, vx, vy, SEA_BUBBLE_DMG, 'lobber', 110);
         this.seaWorld = true;
         this.big = !!big;
         this.radius = this.big ? 9 : 7;
@@ -559,9 +568,10 @@ class SeaBubble extends Projectile {
         this.age += dt;
         this.lifetime -= dt;
         this.wob += dt * 6.5;
-        // Die Blase treibt langsam hinter Mark her (lenkt nur sanft nach – wer läuft, entkommt)
+        // Die Blase treibt langsam hinter Mark her (lenkt nur sanft nach – wer läuft, entkommt).
+        // Dreht sie ein Upgrade doch auf 'player', fliegt sie geradeaus weiter und trifft Gegner.
         const p = typeof Game !== 'undefined' ? Game.player : null;
-        if (p && !p.dead) {
+        if (p && !p.dead && this.owner !== 'player') {
             const want = Math.atan2(p.y + p.h / 2 - this.y, p.x + p.w / 2 - this.x);
             const cur = Math.atan2(this.vy, this.vx);
             let diff = want - cur;
@@ -582,6 +592,7 @@ class SeaBubble extends Projectile {
 
     // Platzen auf Mark oder einem Freund
     _touch() {
+        if (this.owner === 'player') return false;     // umgelenkt: die Engine trifft damit die Gegner
         const p = typeof Game !== 'undefined' ? Game.player : null;
         if (p && !p.dead) {
             const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -1058,7 +1069,7 @@ class BossSeaDragon extends Enemy {
         const cx = this.centerX(), cy = this.centerY();
         if (SeahorseKit.pull(player, cx, cy, this.phase === 2 ? SD_PULL * 1.35 : SD_PULL, rt, this._world)
             && Math.random() < rt * 9 && typeof FX !== 'undefined') {
-            const a = Math.random() * TAU, r = randRange(46, 78);
+            const a = Math.random() * TAU, r = randRange(60, SD_SWIRL_R - 8);
             FX.burst(cx + Math.cos(a) * r, cy + Math.sin(a) * r, [SeahorseCfg.bubble, '#ffffff'], 1, 20, 0.4, { kind: 'bubble' });
         }
         if (this.stateT <= 0) this._afterBig();
@@ -1089,7 +1100,7 @@ class BossSeaDragon extends Enemy {
         if (tip && prev) {
             for (const q of SeahorseKit.targets(player)) {
                 const d = BossSeaDragon._distToSeg(q.x, q.y, prev.x, prev.y, tip.x, tip.y);
-                if (d > SD_WHIP_ZONE + 6) continue;
+                if (d > SD_WHIP_HIT) continue;
                 const ang = Math.atan2(q.y - tip.y, q.x - tip.x);
                 if (q.isPlayer) SeahorseKit.hurt(q.ref, SD_WHIP_DMG, ang, 220);
                 else SeahorseKit.hitFriend(q.ref, SD_WHIP_DMG);
@@ -1139,7 +1150,7 @@ class BossSeaDragon extends Enemy {
         const c = camera.worldToScreen(this.centerX(), this.centerY());
         if (st === 'swirlWind' || st === 'swirl') {
             const k = st === 'swirlWind' ? this._k() : 1;
-            const R = 74;
+            const R = SD_SWIRL_R;            // derselbe Kreis, bis dahin reicht der Sog
             LateWorldArt.rays(ctx, c.x, c.y, 10, this.swirl * 0.5, R * 0.32, R, st === 'swirl' ? 1 : k, SeahorseCfg.bubble);
             LateWorldArt.warn(ctx, c.x, c.y, R, k, SeahorseCfg.bubble);
             // kreisende Blasen: der Strudel ist als Strudel zu erkennen
@@ -1159,14 +1170,14 @@ class BossSeaDragon extends Enemy {
                 const ang = lerp(a.a0, a.a1, i / 6);
                 const p = camera.worldToScreen(a.bx + Math.cos(ang) * SD_WHIP_R, a.by + Math.sin(ang) * SD_WHIP_R);
                 const done = st === 'whip' && i / 6 <= k;
-                LateWorldArt.warn(ctx, p.x, p.y, SD_WHIP_ZONE, st === 'whip' ? (done ? 1 : 0.25) : k, SeahorseCfg.warn);
+                LateWorldArt.warn(ctx, p.x, p.y, SD_WHIP_HIT, st === 'whip' ? (done ? 1 : 0.25) : k, SeahorseCfg.warn);
             }
             LateWorldArt.chevrons(ctx, b.x, b.y, lerp(a.a0, a.a1, clamp(k, 0, 1)), k, SeahorseCfg.warn);
         }
         if ((st === 'submerged' || st === 'riseWarn') && this.spot) {
             const p = camera.worldToScreen(this.spot.x, this.spot.y);
             const k = st === 'submerged' ? this._k() * 0.55 : 0.55 + this._k() * 0.45;
-            LateWorldArt.warn(ctx, p.x, p.y, 34, k, SeahorseCfg.warn);
+            LateWorldArt.warn(ctx, p.x, p.y, SD_SPOT_WARN, k, SeahorseCfg.warn);
             SeahorseKit.weed(ctx, p.x, p.y + 16, st === 'riseWarn' ? 1 : 0.45, st === 'riseWarn' ? 3 : 1, Art.time);
             for (let i = 0; i < 4; i++) {
                 const rise = ((Art.time * 0.9 + i * 0.27) % 1);
