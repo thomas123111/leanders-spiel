@@ -355,8 +355,10 @@ const UIProgress = {
         const SK = typeof Skins !== 'undefined' && Skins;
         const zeigen = SK && haut !== undefined;
         if (zeigen) SK.vorschauAn(id, haut);
-        try { o.draw(ctx, cam); } catch (e) { /* Figur kam nicht klar: Platz bleibt leer */ }
-        if (zeigen) SK.vorschauZurueck();
+        try {
+            o.draw(ctx, cam);
+        } catch (e) { /* Figur kam nicht klar: Platz bleibt leer */ }
+        finally { if (zeigen) SK.vorschauZurueck(); }
         ctx.restore();
     },
 };

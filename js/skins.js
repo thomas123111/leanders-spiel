@@ -178,6 +178,7 @@ const SKIN_LISTE = [
             cap: '#ffd23f', capDark: '#c99400', capInk: '#7a5600', capSeam: 'rgba(120,80,0,0.6)',
             shirt: '#ffc928', shirtLight: 'rgba(255,255,220,0.9)', jeans: '#e0a800',
             shoe: '#b88600', sole: '#fff1a8', hair: '#d9a000', hairDark: '#a87600', hairLine: '#b88600',
+            kart: '#ffd23f', kartSide: '#c99400', kartInk: '#7a5600',
         },
         vorn: c => {
             skinSparkle(c, -40, -10, 9);
@@ -718,7 +719,7 @@ const Skins = {
                 <div class="head"><span class="ico">${s.emoji}</span><div><h3>${s.name}</h3>
                 <p>${this._figurname(s.figur)}</p></div></div>
                 <p>${s.text}</p>
-                <canvas class="sk-cv sk-cv-shop" data-skin-fig="${s.figur}" data-skin-id="${s.id}"></canvas>
+                <canvas class="sk-cv" data-skin-fig="${s.figur}" data-skin-id="${s.id}"></canvas>
                 <div class="foot">
                     <button class="btn small blue" data-act="skinsbuy" data-id="${s.id}"
                         ${(Game.jewels | 0) >= s.preis ? '' : 'disabled'}>💎 ${s.preis}</button>
@@ -770,11 +771,15 @@ const Skins = {
             return true;
         }
         if (act === 'skinsbuy') {
-            const s = this.dickel[btn.dataset.id] || {};
+            const s = this.dickel[btn.dataset.id];
+            if (!s) return true;
+            const warSchon = !!this._besitz[s.id];
             if (this.kaufen(s.id)) {
-                Sound.powerUp();
-                Game.vibrate && Game.vibrate(60);
-                UI.flashMessage(s.emoji + ' ' + s.name + ' gekauft!');
+                if (!warSchon) {
+                    Sound.powerUp();
+                    Game.vibrate && Game.vibrate(60);
+                    UI.flashMessage(s.emoji + ' ' + s.name + ' gekauft!');
+                }
             } else {
                 UI.flashMessage('Nicht genug Juwelen – ' + s.name + ' kostet 💎 ' + s.preis);
             }
