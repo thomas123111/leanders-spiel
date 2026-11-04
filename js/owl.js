@@ -82,9 +82,11 @@ const C_BOSS_OWL = {
 };
 
 // Höchstens so viele Federpfeile gleichzeitig unterwegs (wie die Gifttropfen in Welt 53)
-const FEATHER_CAP = 44;
+// Versatz der zweiten Faelcher-Welle beim Feder-Hagel (Ansage und Wurf nutzen denselben Wert)
+const OWL_HAIL2_OFF = 0.34;
+const OWL_FEATHER_CAP = 44;
 // Der Uhu klebt 1,5 Sekunden – genau so, wie Leander es sich wünscht
-const HYPNO_STICK = 1.5;
+const OWL_HYPNO_STICK = 1.5;
 
 const OwlArt = {
     // ── Ziele und Schaden (Mark zuerst, dann die Freunde) ──
@@ -837,11 +839,11 @@ class Owl extends Enemy {
 
     _shoot(projectiles) {
         const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
+        if (!list || list.length > OWL_FEATHER_CAP) { this.cool = 0.4; return; }
         const m = this._muzzle();
         const a = this.aim ? Math.atan2(this.aim.y - m.y, this.aim.x - m.x) : (this.face > 0 ? 0 : Math.PI);
         OwlArt.burst(m.x, m.y, [OwlCfg.shaft, OwlCfg.belly, '#ffffff'], 6, 95, 0.32, { kind: 'spark' });
         OwlArt.shake(1.4, 0.08);
-        if (!list || list.length > FEATHER_CAP) return;
         list.push(new FeatherArrow(m.x + Math.cos(a) * 10, m.y + Math.sin(a) * 10, a, this.snow ? 186 : 168, 1));
         this.cool = this.snow ? randRange(1.15, 1.7) : randRange(1.5, 2.2);
     }
@@ -988,10 +990,8 @@ class BossGreatOwl extends Enemy {
         this.books = [];                 // [{x, y, a, done}]
         this.bookT = 0;
         this.bookNext = 0;
-        this.bookFriend = null;
         // Hypnoseblick
         this.hypnoA = 0;
-        this.hypnoHit = [];
         // Sturzflug
         this.diveA = 0;
         this.diveLen = 200;
@@ -1056,7 +1056,7 @@ class BossGreatOwl extends Enemy {
                 }
                 if (this.stateT <= 0) {
                     this.fanN = this._fanCount();
-                    this.fanLeft = this.phase === 2 ? 2 : 1;
+                    this.fanLeft = this._fanTotal();
                     this.fanT = 0;
                     this._set('hailFire', this.phase === 2 ? 1 : 0.45);
                 }
@@ -1079,7 +1079,6 @@ class BossGreatOwl extends Enemy {
                     if (Math.abs(Math.cos(this.hypnoA)) > 0.2) this.face = Math.cos(this.hypnoA) > 0 ? 1 : -1;
                 }
                 if (this.stateT <= 0) {
-                    this.hypnoHit = [];
                     this._hypnoStrike(player);
                     this._set('hypno', 0.42);
                 }
@@ -1143,6 +1142,15 @@ class BossGreatOwl extends Enemy {
         else this.cool = this.phase === 2 ? 0.4 : 0.85;         // bewusste Verschnaufpause
     }
 
+    _fanTotal() { return this.phase === 2 ? 2 : 1; }
+
+    // Versatz der noch ausstehenden Faelcher-Wellen (Nummern wie im Wurf)
+    _fanOffsets(von) {
+        const out = [];
+        for (let w = von; w < this._fanTotal(); w++) out.push(w === 1 ? OWL_HAIL2_OFF : 0);
+        return out;
+    }
+
     // ── a) Feder-Hagel: Fächer aus Federpfeilen, jede Bahn vorher sichtbar ──
     _startHail() {
         this.fanLeft = 0;
@@ -1168,8 +1176,9 @@ class BossGreatOwl extends Enemy {
         OwlArt.shake(2.8, 0.14);
         if (!list) return;
         for (let i = 0; i < this.fanN; i++) {
-            if (list.length > FEATHER_CAP) break;
-            const a = this.fanA + (i - (this.fanN - 1) / 2) * step;
+            if (list.length > OWL_FEATHER_CAP) break;
+            const off = (this._fanTotal() - this.fanLeft - 1) === 1 ? OWL_HAIL2_OFF : 0;
+            const a = this.fanA + off + (i - (this.fanN - 1) / 2) * step;
             list.push(new FeatherArrow(m.x + Math.cos(a) * 12, m.y + Math.sin(a) * 12, a, randRange(150, 176), 1));
         }
     }
@@ -1177,9 +1186,6 @@ class BossGreatOwl extends Enemy {
     // ── b) Bücherwurf: drei dicke Bücher auf drei angesagte Bahnen ──
     _startBooks(player) {
         this.books = [];
-        this.bookFriend = null;
-        const opts = OwlArt.companions();
-        if (opts.length && Math.random() < 0.7) this.bookFriend = opts[Math.floor(Math.random() * opts.length)];
         this._set('bookWind', this.phase === 2 ? 0.7 : 0.88);
     }
 
@@ -1239,8 +1245,8 @@ class BossGreatOwl extends Enemy {
             while (da < -Math.PI) da += TAU;
             if (Math.abs(da) > half) continue;
             getroffen++;
-            if (t.isPlayer) t.ref.slime(HYPNO_STICK);
-            else { if (t.ref.slime(HYPNO_STICK)) this.hitCompanionStick(t.ref); }
+            if (t.isPlayer) t.ref.slime(OWL_HYPNO_STICK);
+            else { if (t.ref.slime(OWL_HYPNO_STICK)) this.hitCompanionStick(t.ref); }
         }
         if (getroffen) OwlArt.shake(3, 0.12);
     }
@@ -1299,11 +1305,10 @@ class BossGreatOwl extends Enemy {
             const m = this._muzzle();
             const p = camera.worldToScreen(m.x, m.y);
             const step = 0.21;
-            const waves = st === 'hailFire' ? this.fanLeft : (this.phase === 2 ? 2 : 1);
-            for (let w = 0; w < waves; w++) {
-                const a0 = this.fanA + (w === 1 ? 0.34 : 0);
+            const offs = this._fanOffsets(st === 'hailFire' ? this._fanTotal() - this.fanLeft : 0);
+            for (const a0 of offs) {
                 for (let i = 0; i < this.fanN; i++) {
-                    LateWorldArt.lane(ctx, p.x, p.y, a0 + (i - (this.fanN - 1) / 2) * step, 200, 15,
+                    LateWorldArt.lane(ctx, p.x, p.y, this.fanA + a0 + (i - (this.fanN - 1) / 2) * step, 200, 15,
                         st === 'hailFire' ? 1 : k, OwlCfg.warn);
                 }
             }
@@ -1405,16 +1410,16 @@ class BossGreatOwl extends Enemy {
         if (dizzy && !dead) LateWorldArt.dizzy(ctx, 0, -31 * S - 16, 30, 5);
         // Federn, die im Zorn vom Uhu abwärts wirbeln (Phase 2)
         if (p2 && !dead && !dizzy) {
-            const prev = ctx.globalAlpha;
+            ctx.save();
             ctx.fillStyle = OwlCfg.bossBelly;
             for (let i = 0; i < 3; i++) {
                 const q = (t * 0.7 + i / 3) % 1;
-                ctx.globalAlpha = prev * (1 - q) * 0.4;
+                ctx.globalAlpha = (1 - q) * 0.4;
                 ctx.beginPath();
                 ctx.ellipse((i - 1) * 30 + Math.sin(t * 2.4 + i) * 6, (-10 + q * 40) , 5 + q * 4, 2.6, Math.sin(t + i), 0, TAU);
                 ctx.fill();
             }
-            ctx.globalAlpha = prev;
+            ctx.restore();
         }
     }
 }
