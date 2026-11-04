@@ -126,6 +126,8 @@ const Game = {
     unlockedRanged: false,
     unlockedAuto: false,
     unlockedCrown: false,
+    // Kostüme der vier Figuren (js/skins.js): { besitzt: [id], getragen: {mark, juri, croc, panda} }
+    skins: null,
     unlockedTripleShot: false,
     unlockedShadowCaster: false,
     unlockedFruitUpgrades: false,
@@ -475,6 +477,7 @@ const Game = {
                 ranged: this.unlockedRanged,
                 auto: this.unlockedAuto,
                 crown: this.unlockedCrown,
+                skins: this.skins || null,
                 triple: this.unlockedTripleShot,
                 shadow: this.unlockedShadowCaster,
                 fruit: this.unlockedFruitUpgrades,
@@ -539,6 +542,7 @@ const Game = {
                 this.unlockedRanged = !!data.ranged;
                 this.unlockedAuto = !!data.auto;
                 this.unlockedCrown = !!data.crown;
+                this.skins = (data.skins && typeof data.skins === 'object') ? data.skins : null;
                 this.unlockedTripleShot = !!data.triple;
                 this.unlockedShadowCaster = !!data.shadow;
                 this.unlockedFruitUpgrades = !!data.fruit;

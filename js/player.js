@@ -689,6 +689,9 @@ class Player {
             ctx.translate(-hx, -(hy + 8));
         }
         this._drawHead(ctx, P, hx, hy);
+        // Skin-Zubehör (js/skins.js): Stirnband, Helm, Glitzern … in derselben Kopfschiefstellung
+        const SK = typeof Skins !== 'undefined' && Skins;
+        if (SK) SK.anmalen(ctx, 'mark', this, hx, hy, fx >= 0 ? 1 : -1);
         if (tilt) ctx.restore();
         // 6) Waffe vor dem Körper
         if (layer === 'front') {

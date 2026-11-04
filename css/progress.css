@@ -291,3 +291,26 @@
 
 /* keine waagerechte Bildlaufleiste auf der Quest-Seite */
 #scr-quests .page-body { overflow-x: hidden; }
+
+/* ── Skin-Seite und Skin-Bilder (zu js/skins.js) ── */
+#scr-skins .sk-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
+#scr-skins .sk-tab {
+    flex: 1 1 auto; min-height: 44px; padding: 9px 14px; cursor: pointer;
+    border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #34197a, #1b0f3c);
+    color: var(--muted); font: inherit; font-weight: 900; font-size: 14px; text-align: center;
+}
+#scr-skins .sk-tab.on {
+    border-color: #c77dff; color: #fff;
+    background: linear-gradient(180deg, #7b3fd6, #3a1a72);
+}
+#scr-skins .sk-tab.out { opacity: 0.45; cursor: not-allowed; }
+#scr-skins .sk-note { font-size: 12px; font-weight: 800; color: var(--muted); margin: 2px 0 4px; }
+.sk-cv {
+    display: block; width: 100%; height: min(26vh, 132px); border-radius: 16px;
+    background: radial-gradient(60% 60% at 50% 42%, rgba(255, 255, 255, 0.12), rgba(10, 4, 26, 0.4));
+}
+.sk-card.sk-out { filter: grayscale(0.7); opacity: 0.84; }
+@media (max-height: 620px) {
+    .sk-cv { height: min(22vh, 104px); }
+}

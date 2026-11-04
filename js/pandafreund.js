@@ -64,6 +64,25 @@ class PandaPlant extends Projectile {
     }
 }
 
+// Farben des kleinen Panda-Freundes (nur Darstellung). Ein Skin in js/skins.js tauscht genau
+// diese Tabelle, die Zeichnung unten liest sie bei jedem Bild neu.
+const PANDA_COLORS = {
+    fur: '#f7f5ff',
+    furInk: '#4a4560',
+    dark: '#2b2734',
+    darkInk: '#120e1c',
+    scarf: '#2fbf5f',
+    scarfInk: '#157a38',
+    tube: '#a8d95c',
+    tubeInk: '#5f9a2e',
+    leaf: '#5fe04a',
+    leafInk: '#1f7a2a',
+    tubeHole: '#22331a',
+    eyeWhite: '#ffffff',
+    iris: '#5a7a3a',
+    blush: '#ff9ab0',
+};
+
 class PandaBuddy {
     constructor(x, y) {
         this.x = x; this.y = y; this.w = 26; this.h = 24;
@@ -259,8 +278,9 @@ class PandaBuddy {
         const t = Art.time;
         const f = this.faceX || 1;
         const X = dx => cx + dx * f;
-        const WH = '#f7f5ff', WD = '#4a4560', BLK = '#2b2734', BLD = '#120e1c';
-        const SC = '#2fbf5f', SCD = '#157a38', BAM = '#a8d95c', BMD = '#5f9a2e';
+        const C = PANDA_COLORS;
+        const WH = C.fur, WD = C.furInk, BLK = C.dark, BLD = C.darkInk;
+        const SC = C.scarf, SCD = C.scarfInk, BAM = C.tube, BMD = C.tubeInk;
         const ph = this.walkT * 10;
         const bob = this.moving ? -Math.abs(Math.sin(ph)) * 1.7 : Math.sin(t * 2.4 + this.seed) * 0.45;
         const roll = this.moving ? Math.sin(ph) * 0.13 : Math.sin(t * 2.4 + this.seed) * 0.025;
@@ -305,11 +325,11 @@ class PandaBuddy {
             c.quadraticCurveTo(mx + 3.4, my - 4.6, mx + 5.4, my - 2.2);
             c.quadraticCurveTo(mx + 2.6, my - 0.4, mx - 1, my - 1.5);
             c.closePath();
-        }, { x: mx - 1, y: my - 4.6, w: 6.4, h: 4.2 }, '#5fe04a', { outline: '#1f7a2a', lineWidth: 0.9, flat: true });
+        }, { x: mx - 1, y: my - 4.6, w: 6.4, h: 4.2 }, C.leaf, { outline: C.leafInk, lineWidth: 0.9, flat: true });
         if (charge > 0 || puff > 0) {
             Art.glow(ctx, mx, my, 4.5 + Math.max(charge, puff) * 4, '#6bff5a', 0.35 + Math.max(charge, puff) * 0.5);
         }
-        ctx.fillStyle = '#22331a';
+        ctx.fillStyle = C.tubeHole;
         ctx.beginPath();
         ctx.ellipse(mx, my, 2.1, 1.5, -0.9 * f, 0, TAU);
         ctx.fill();
@@ -383,12 +403,12 @@ class PandaBuddy {
             Juri.spiralEye(ctx, X(-3.2), hy - 1.2, 2.1, t * 7);
             Juri.spiralEye(ctx, X(3.6), hy - 1.2, 2.1, -t * 7);
         } else if (ko || sleeping) {
-            Art.eye(ctx, X(-3.2), hy - 1.2, 2.4, { x: 0, y: 0 }, { open: 0.05, sclera: '#ffffff' });
-            Art.eye(ctx, X(3.6), hy - 1.2, 2.4, { x: 0, y: 0 }, { open: 0.05, sclera: '#ffffff' });
+            Art.eye(ctx, X(-3.2), hy - 1.2, 2.4, { x: 0, y: 0 }, { open: 0.05, sclera: C.eyeWhite });
+            Art.eye(ctx, X(3.6), hy - 1.2, 2.4, { x: 0, y: 0 }, { open: 0.05, sclera: C.eyeWhite });
         } else {
             Art.eyes(ctx, ex, hy - 1.2, 2.4, {
                 gap: 3.4, look: { x: lx, y: ly }, seed: this.seed,
-                sclera: '#ffffff', iris: '#5a7a3a', irisSize: 0.66,
+                sclera: C.eyeWhite, iris: C.iris, irisSize: 0.66,
             });
         }
         // Näschen und fröhliches Maul
@@ -397,7 +417,10 @@ class PandaBuddy {
         ctx.ellipse(X(0.4), hy + 2.5, 1.8, 1.3, 0, 0, TAU);
         ctx.fill();
         Art.mouth(ctx, X(0.4), hy + 4.8, 4.6, stunned || ko || sleeping ? 'o' : (puff > 0.2 ? 'open' : 'smile'));
-        Art.blush(ctx, hx + f * 0.4, hy + 3, 1.4, 5.4, '#ff9ab0');
+        Art.blush(ctx, hx + f * 0.4, hy + 3, 1.4, 5.4, C.blush);
+        // Skin-Zubehör über dem Panda (js/skins.js): Gürtel, Stirnband, Helm
+        const SK = typeof Skins !== 'undefined' && Skins;
+        if (SK) SK.anmalen(ctx, 'panda', this, hx, hy, f);
         ctx.restore();
         // Anzeigen über der Figur (wie bei Juri und dem Krokodil)
         if (ko) {

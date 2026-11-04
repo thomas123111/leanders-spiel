@@ -2592,6 +2592,29 @@ BossStarKnight.CAPE_STARS = [-26, 12, -18, 34, 24, 20, 14, 38, -6, 40, 30, 38];
 // ── Begleiter: Juri (Clown) ──
 // ══════════════════════════════════════════
 
+// Farben von Juri (nur Darstellung). Ein Skin in js/skins.js tauscht genau diese Tabelle,
+// die Zeichnung unten liest sie bei jedem Bild neu.
+const JURI_COLORS = {
+    shoe: '#ff3b52',
+    shoeInk: '#7a1020',
+    suit: '#ffffff',
+    stripe: '#ff4d5e',
+    suitInk: '#7a1f2c',
+    button1: '#3aa7ff',
+    button2: '#ffd23f',
+    glove: '#ffffff',
+    gloveInk: '#6b6f8a',
+    collar: '#7fe0ff',
+    collarInk: '#1d6f8f',
+    hair: '#ff8a1f',
+    hairInk: '#8a3a00',
+    face: '#ffe6cc',
+    faceInk: '#8a4a2a',
+    blush: '#ff8aa8',
+    nose: '#ff2d3f',
+    noseInk: '#7a0a1a',
+};
+
 class Juri {
     constructor(x, y) {
         this.x = x; this.y = y; this.w = 24; this.h = 24;
@@ -3052,6 +3075,7 @@ class Juri {
         const cy = pos.y + this.h / 2;
         const t = Art.time;
         const f = this.faceX || 1;
+        const C = JURI_COLORS;
         const ph = this.walkT * 12;
         const bob = this.moving ? -Math.abs(Math.sin(ph)) * 1.6 : Math.sin(t * 2.6 + this.seed) * 0.45;
         const sw = this.swinging ? clamp(1 - this.swingTimer / 0.28, 0, 1) : -1;
@@ -3081,6 +3105,9 @@ class Juri {
                 ctx.translate(-cx, -(cy + 12));
             }
         }
+        // Skin-Zubehör hinter der Figur (js/skins.js): Umhang eines Superhelden
+        const SK = typeof Skins !== 'undefined' && Skins;
+        if (SK) SK.anmalen(ctx, 'juri', this, cx + f * 0.8, cy - 7.4 + bob, f, 'hinten');
         if (this.fireFlash > 0) Art.glow(ctx, cx, cy, 36, '#ff7a1f', Math.min(1, this.fireFlash * 2.2));
         // Hammer: in Ruhe über der Schulter, beim Schlag saust er über den Kopf aufs Ziel
         let ha = -Math.PI / 2 + f * (0.55 + Math.sin(t * 2 + this.seed) * 0.08);
@@ -3099,37 +3126,37 @@ class Juri {
             c.ellipse(cx - 4.3 + f * 1.8, cy + 10.4 - l0, 4.6, 2.5, 0, 0, TAU);
             c.moveTo(cx + 8.9 + f * 1.8, cy + 10.4 - l1);
             c.ellipse(cx + 4.3 + f * 1.8, cy + 10.4 - l1, 4.6, 2.5, 0, 0, TAU);
-        }, { x: cx - 8.9 + f * 1.8, y: cy + 6, w: 17.8, h: 7 }, '#ff3b52', { lineWidth: 1.3, outline: '#7a1020' });
+        }, { x: cx - 8.9 + f * 1.8, y: cy + 6, w: 17.8, h: 7 }, C.shoe, { lineWidth: 1.3, outline: C.shoeInk });
         // Anzug: bauchig, rot-weiß gestreift
         const by = cy + 3 + bob;
-        Art.body(ctx, cx, by, 8, 7.2, '#ffffff', { outline: false, highlight: false });
+        Art.body(ctx, cx, by, 8, 7.2, C.suit, { outline: false, highlight: false });
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(cx, by, 8, 7.2, 0, 0, TAU);
         ctx.clip();
-        ctx.fillStyle = '#ff4d5e';
+        ctx.fillStyle = C.stripe;
         ctx.beginPath();
         for (let i = -1; i <= 1; i++) ctx.rect(cx + i * 4.8 - 1.3, by - 8, 2.6, 16);
         ctx.fill();
         Art.shine(ctx, cx - 3, by - 3.2, 2.6, 1.4, -0.5, 0.35);
         ctx.restore();
-        ctx.strokeStyle = '#7a1f2c';
+        ctx.strokeStyle = C.suitInk;
         ctx.lineWidth = Art.LINE;
         ctx.beginPath();
         ctx.ellipse(cx, by, 8, 7.2, 0, 0, TAU);
         ctx.stroke();
         // Bommel-Knöpfe
-        ctx.fillStyle = '#3aa7ff';
+        ctx.fillStyle = C.button1;
         ctx.beginPath();
         ctx.arc(cx + f * 1.6, by - 1.6, 1.7, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = '#ffd23f';
+        ctx.fillStyle = C.button2;
         ctx.beginPath();
         ctx.arc(cx + f * 1.9, by + 2.8, 1.7, 0, TAU);
         ctx.fill();
         // hintere Hand (weißer Handschuh)
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#6b6f8a';
+        ctx.fillStyle = C.glove;
+        ctx.strokeStyle = C.gloveInk;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.ellipse(cx - f * 7.2, cy + 3.2 + bob, 2.3, 2.2, 0, 0, TAU);
@@ -3143,9 +3170,9 @@ class Juri {
             ctx.moveTo(x + 2.1, ky);
             ctx.arc(x, ky, 2.1, 0, TAU);
         }
-        ctx.fillStyle = '#7fe0ff';
+        ctx.fillStyle = C.collar;
         ctx.fill();
-        ctx.strokeStyle = '#1d6f8f';
+        ctx.strokeStyle = C.collarInk;
         ctx.lineWidth = 1.1;
         ctx.stroke();
         // Kopf mit Locken
@@ -3156,9 +3183,9 @@ class Juri {
                 c.moveTo(x + r, y);
                 c.arc(x, y, r, 0, TAU);
             }
-        }, { x: hx - 12, y: hy - 12, w: 24, h: 17 }, '#ff8a1f', { outline: '#8a3a00', lineWidth: 1.2 });
-        Art.body(ctx, hx, hy, 7.6, 7.2, '#ffe6cc', { outline: '#8a4a2a' });
-        Art.blush(ctx, hx + f * 1.4, hy + 2.8, 1.5, 4.6, '#ff8aa8');
+        }, { x: hx - 12, y: hy - 12, w: 24, h: 17 }, C.hair, { outline: C.hairInk, lineWidth: 1.2 });
+        Art.body(ctx, hx, hy, 7.6, 7.2, C.face, { outline: C.faceInk });
+        Art.blush(ctx, hx + f * 1.4, hy + 2.8, 1.5, 4.6, C.blush);
         if (dizzy) {
             Juri.spiralEye(ctx, hx + f * 1.5 - 2.9, hy - 1.1, 2.1, t * 7);
             Juri.spiralEye(ctx, hx + f * 1.5 + 2.9, hy - 1.1, 2.1, -t * 7);
@@ -3168,16 +3195,17 @@ class Juri {
             Art.eyes(ctx, hx + f * 1.5, hy - 1.1, 2.1, { gap: 2.9, look: { x: lx, y: ly }, seed: this.seed });
         }
         Art.mouth(ctx, hx + f * 1.7, hy + 4.3, 4.8, stunned || ko || sleeping ? 'o' : (sw >= 0 ? 'open' : 'grin'));
-        Art.body(ctx, hx + f * 3.4, hy + 1.7, 2.5, 2.3, '#ff2d3f', { glossy: true, lineWidth: 1.1, outline: '#7a0a1a' });
+        Art.body(ctx, hx + f * 3.4, hy + 1.7, 2.5, 2.3, C.nose, { glossy: true, lineWidth: 1.1, outline: C.noseInk });
         if (!hammerBack) this._drawHammer(ctx, handX, handY, ha, charged, sw);
         // vordere Hand hält den Hammer
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#6b6f8a';
+        ctx.fillStyle = C.glove;
+        ctx.strokeStyle = C.gloveInk;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.ellipse(handX, handY, 2.4, 2.3, 0, 0, TAU);
         ctx.fill();
         ctx.stroke();
+        if (SK) SK.anmalen(ctx, 'juri', this, hx, hy, f);
         if (ko) {
             ctx.restore();
             if (dizzy) Juri.dizzyStars(ctx, cx - f * 11, cy - 1, 8, this.seed);
@@ -3261,6 +3289,25 @@ const JURI_CURLS = [-7.6, -3.4, 3.4, -8.3, 1.2, 3, 7.4, -3.6, 3.3, 8, 1, 2.8, -3
 // ══════════════════════════════════════════
 // ── Begleiter: Schatten-Krokodil ──
 // ══════════════════════════════════════════
+
+// Farben des Schattenkrokodils (nur Darstellung). Ein Skin in js/skins.js tauscht genau diese
+// Tabelle, die Zeichnung unten liest sie bei jedem Bild neu.
+const CROC_COLORS = {
+    body: '#2fb36d',
+    bodyDark: '#1f8a52',
+    ink: '#0f4a2c',
+    spike: '#8a5cff',
+    spikeInk: '#3b1f7a',
+    belly: '#e6f7b3',
+    bellyLine: 'rgba(120,150,60,0.55)',
+    snout: '#bfe98a',
+    mouthIn: '#7a1f3a',
+    tooth: '#ffffff',
+    iris: '#ffd23f',
+    aura: '#8a5cff',
+    wisp: '#a47bff',
+};
+
 
 class ShadowCrocodile {
     constructor(x, y) {
@@ -3441,7 +3488,8 @@ class ShadowCrocodile {
         const bob = this.moving ? -Math.abs(Math.sin(ph)) * 1.4 : Math.sin(t * 2.2 + this.seed) * 0.4;
         const open = this.mouthTimer > 0 ? Math.min(1, this.mouthTimer / 0.12) : 0;
         const charge = this.target && this.shootTimer < 0.3 ? clamp(1 - this.shootTimer / 0.3, 0, 1) : 0;
-        const G = '#2fb36d', GD = '#1f8a52', INK = '#0f4a2c', SPIKE = '#8a5cff';
+        const C = CROC_COLORS;
+        const G = C.body, GD = C.bodyDark, INK = C.ink, SPIKE = C.spike;
         // Betäubt: schwankt um die Füße, Spiralaugen, Sterne über dem Kopf.
         // K.o.: liegt am Boden, erst benommen (Spiralaugen, Sterne), dann schlafend („Zzz").
         const ko = this.koTimer > 0;
@@ -3458,10 +3506,13 @@ class ShadowCrocodile {
                 ctx.translate(-cx, -(cy + 13));
             }
         }
+        // Skin-Zubehör hinter der Figur (js/skins.js): Flügel eines Drachen-Krokodils
+        const SK = typeof Skins !== 'undefined' && Skins;
+        if (SK) SK.anmalen(ctx, 'croc', this, X(1.2), cy - 6.5 + bob, f, 'hinten');
         // Schatten-Aura und aufsteigende Schattenwölkchen
-        Art.glow(ctx, cx, cy + 2, 26, '#8a5cff', 0.24 + 0.06 * Math.sin(t * 3 + this.seed));
+        Art.glow(ctx, cx, cy + 2, 26, C.aura, 0.24 + 0.06 * Math.sin(t * 3 + this.seed));
         const wu = (t * 0.8 + this.seed) % 1;
-        Art.glow(ctx, X(-5), cy - 2 - wu * 14, 4 * (1 - wu) + 1.5, '#a47bff', (1 - wu) * 0.6);
+        Art.glow(ctx, X(-5), cy - 2 - wu * 14, 4 * (1 - wu) + 1.5, C.wisp, (1 - wu) * 0.6);
         // Schwanz, wedelt
         const sway = Math.sin(t * 3.2 + this.seed) * 2.2;
         const tx0 = Math.min(X(-19), X(-4));
@@ -3486,7 +3537,7 @@ class ShadowCrocodile {
         // Körper mit hellem Bauch und lila Rückenzacken
         const by = cy + 3 + bob;
         ctx.fillStyle = SPIKE;
-        ctx.strokeStyle = '#3b1f7a';
+        ctx.strokeStyle = C.spikeInk;
         ctx.lineWidth = 1.1;
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -3500,11 +3551,11 @@ class ShadowCrocodile {
         ctx.fill();
         ctx.stroke();
         Art.body(ctx, cx, by, 8.6, 8, G, { outline: INK });
-        ctx.fillStyle = '#e6f7b3';
+        ctx.fillStyle = C.belly;
         ctx.beginPath();
         ctx.ellipse(X(1.8), by + 1.5, 5, 5.6, 0, 0, TAU);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(120,150,60,0.55)';
+        ctx.strokeStyle = C.bellyLine;
         ctx.lineWidth = 0.7;
         ctx.beginPath();
         ctx.moveTo(X(-1.5), by + 0.4);
@@ -3534,9 +3585,9 @@ class ShadowCrocodile {
             c.quadraticCurveTo(11.4, 4.2, 8, 4);
             c.lineTo(-1, 3.6);
             c.closePath();
-        }, { x: -1, y: 0.6, w: 14, h: 3.6 }, '#bfe98a', { outline: INK, lineWidth: 1.2, flat: true });
+        }, { x: -1, y: 0.6, w: 14, h: 3.6 }, C.snout, { outline: INK, lineWidth: 1.2, flat: true });
         if (open > 0) {
-            ctx.fillStyle = '#7a1f3a';
+            ctx.fillStyle = C.mouthIn;
             ctx.beginPath();
             ctx.ellipse(6, 0.8, 5, 0.6 + open * 2, 0, 0, TAU);
             ctx.fill();
@@ -3555,7 +3606,7 @@ class ShadowCrocodile {
             c.lineTo(-1.5, 1.3);
             c.closePath();
         }, { x: -1.5, y: -4.2, w: 15, h: 5.5 }, G, { outline: INK });
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = C.tooth;
         ctx.beginPath();
         for (let i = 0; i < 3; i++) {
             const zx = 3.4 + i * 2.8;
@@ -3603,9 +3654,10 @@ class ShadowCrocodile {
             Art.eye(ctx, e0, ey - 0.2, 2.1, look, { open: 0.05, lid: INK });
             Art.eye(ctx, e1, ey - 0.2, 2.1, look, { open: 0.05, lid: INK });
         } else {
-            Art.eye(ctx, e0, ey - 0.2, 2.1, look, { iris: '#ffd23f', irisSize: 0.72, open: blink, lid: INK });
-            Art.eye(ctx, e1, ey - 0.2, 2.1, look, { iris: '#ffd23f', irisSize: 0.72, open: blink, lid: INK });
+            Art.eye(ctx, e0, ey - 0.2, 2.1, look, { iris: C.iris, irisSize: 0.72, open: blink, lid: INK });
+            Art.eye(ctx, e1, ey - 0.2, 2.1, look, { iris: C.iris, irisSize: 0.72, open: blink, lid: INK });
         }
+        if (SK) SK.anmalen(ctx, 'croc', this, hx, hy, f);
         if (ko) {
             ctx.restore();
             if (dizzy) Juri.dizzyStars(ctx, cx - f * 12, cy - 1, 8, this.seed);
