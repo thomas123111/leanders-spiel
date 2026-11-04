@@ -1441,9 +1441,16 @@ registerUpgrade({
                     if (!e || e.dead || getroffen.indexOf(e) >= 0) continue;
                     if (Math.hypot(e.centerX() - k.centerX(), e.centerY() - k.centerY()) >
                         CROC26_RADIUS + Math.max(e.w, e.h) / 2) continue;
-                    // durch eine Mauer hindurch rollt sie niemanden um
-                    if (Game.world && !Juri.lineClear(Game.world, k.centerX(), k.centerY(),
-                        e.centerX(), e.centerY())) continue;
+                    // durch eine Mauer hindurch rollt sie niemanden um: geprueft wird bis zur
+                    // Vorderkante des Gegners, damit ein Gegner, dessen Mitte in einer Mauerflaeche
+                    // steht (Flieger gehen durch Mauern), trotzdem getroffen wird
+                    const zx = k.centerX(), zy = k.centerY();
+                    const vx = e.centerX() - zx, vy = e.centerY() - zy;
+                    const dist = Math.hypot(vx, vy);
+                    const kante = dist > 0 ? Math.max(0, dist - Math.max(e.w, e.h) / 2) : 0;
+                    const zx2 = dist > 0 ? zx + vx / dist * kante : zx;
+                    const zy2 = dist > 0 ? zy + vy / dist * kante : zy;
+                    if (Game.world && !Juri.lineClear(Game.world, zx, zy, zx2, zy2)) continue;
                     const lebendVorher = e.hp;
                     e.takeDamage(CROC26_SCHADEN, winkel, e.isBoss ? 90 : 320);
                     // Schutzzeit schluckt den Treffer: dann ist er nicht verbraucht und die Kugel
