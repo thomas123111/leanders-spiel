@@ -2293,16 +2293,151 @@ registerUpgrade({
 
 // ══════════════════════════════════════════════════════════════════════════
 // ── panda27 Bärenkraft (Welt 61) und panda28 Holzschild (Welt 65) ──
-// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
-// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
-// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// Ideen von Leander (03.11.2026). Die Einträge (Name, Bild, `welt`, Merker) standen
+// schon im Gerüst – hier kommt nur die Wirkung dazu, wieder ausschließlich über die
+// Haken aus js/upgrades.js; js/pandafreund.js bleibt unangetastet.
 // ══════════════════════════════════════════════════════════════════════════
+const PANDA27_TAKT = 9;      // Bärenkraft: alle neun Sekunden kommt sie für fünf Sekunden
+const PANDA27_DAUER = 5;     // Leander: fünf Sekunden lang
+const PANDA27_SKALA = 2;     // doppelt so groß
+const PANDA27_WEITE = 260;   // nur im Kampf (Gegner in der Nähe), wie beim Riesenpanda
+
+const PANDA28_TAKT = 5;      // Holzschild: die Wand steht 4 Sekunden, dann 5 Sekunden Pause
+const PANDA28_DAUER = 4;     // Leander: vier Sekunden lang hält sie
+const PANDA28_ABSTAND = 26;  // so weit vor dem Panda steht die Wand
+const PANDA28_BREITE = 48;   // so breit hält sie Geschosse auf
+const PANDA28_DICKE = 12;    // so dick ist das Holz
+
+// Die Holzwand vor dem Panda: hält Gegnergeschosse auf, indem sie sie im eigenen
+// onUpdate-Haken abstellt (der läuft in js/main.js vor dem Geschoesstakt, Zeile 1814
+// vor 1967). Sie ist keine echte Kachel - Wege und Kampfflaeche bleiben frei.
+class HolzSchild {
+    constructor(x, y, winkel, sekunden) {
+        this.x = x; this.y = y; this.winkel = winkel;
+        this.life = sekunden; this.dauer = sekunden;
+        this.seed = Math.random() * 10;
+        this.geblockt = 0;              // fur die Probe: so viele Geschosse hielt sie auf
+        this.dead = false;
+    }
+    // Trifft ein Geschoss die Wand? (Rechteck: quer zur Blickrichtung dick, entlang der Wand breit)
+    haelt(proj) {
+        const dx = proj.x - this.x, dy = proj.y - this.y;
+        const quer = dx * Math.cos(this.winkel) + dy * Math.sin(this.winkel);
+        const laengs = -dx * Math.sin(this.winkel) + dy * Math.cos(this.winkel);
+        return Math.abs(quer) <= PANDA28_DICKE / 2 + (proj.radius || 4) &&
+            Math.abs(laengs) <= PANDA28_BREITE / 2;
+    }
+    update(dt) {
+        this.life -= dt;
+        if (this.life <= 0) this.dead = true;
+        return !this.dead;
+    }
+    draw(ctx, camera) {
+        const p = camera.worldToScreen(this.x, this.y);
+        const welk = Math.max(0, Math.min(1, this.life / 0.7));    // in der letzten Sekunde sinkt sie ein
+        const hoch = 0.4 + 0.6 * Math.max(0.2, Math.min(1, (this.dauer - this.life) * 5));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.winkel);
+        ctx.globalAlpha *= 0.35 + 0.65 * welk;
+        // vier Dielen uebereinander, von der Mitte aus hochgezogen
+        for (let i = -1.5; i <= 1.5; i++) {
+            const sy = i * 12;
+            if (Math.abs(sy) + 5.5 > (PANDA28_BREITE / 2) * hoch + 5) continue;
+            Art.box(ctx, -PANDA28_DICKE / 2, sy - 5.5, PANDA28_DICKE, 11, 2.5,
+                i % 2 ? '#a8763a' : '#8a5a2a', { outline: '#4a2c12', lineWidth: 1.2 });
+            pandaStrich(ctx, -PANDA28_DICKE / 2 + 2, sy - 1.5 + Math.sin(this.seed + i) * 1.4,
+                PANDA28_DICKE / 2 - 2, sy - 1.5, 0.9, 'rgba(74,44,18,0.55)');
+        }
+        // die Leiste, die die Dielen hält
+        if (hoch > 0.85) {
+            Art.box(ctx, -PANDA28_DICKE / 2 - 2, -4, PANDA28_DICKE + 4, 8, 2.5, '#6b4420',
+                { outline: '#3a2410', lineWidth: 1.2 });
+            Art.ring(ctx, 0, 0, 3, '#c8904a', 1.4, 0.8);
+        }
+        ctx.restore();
+    }
+}
+
+// Der Punkt für die Wand direkt vor dem Panda - oder null, wenn dort eine Mauer ist
+function pandaSchildPunkt(p, welt) {
+    const winkel = p.facingAngle || 0;
+    for (const abstand of [PANDA28_ABSTAND, 18, 12]) {
+        const x = p.centerX() + Math.cos(winkel) * abstand;
+        const y = p.centerY() + Math.sin(winkel) * abstand;
+        if (!welt || typeof welt.isWall !== 'function' || !welt.isWall(x, y)) return { x, y, winkel };
+    }
+    return null;
+}
+
 registerUpgrade({
     id: 'panda27', figur: 'panda', name: 'Bärenkraft', emoji: '💪', welt: 61,
     text: 'Der Panda wird fünf Sekunden lang doppelt so groß und schlägt doppelt so stark zu.',
     where: 'Welt 61 schaffen',
     istFrei: g => !!g.unlockedBearStrength,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 61) */ },
+    apply(c) {
+        const p = c.panda;
+        if (!p) return;
+        let bereit = 4, baer = 0;
+        const KLEIN = { w: p.w, h: p.h };
+        const GROSS = { w: p.w * PANDA27_SKALA, h: p.h * PANDA27_SKALA };
+        const GRUND_SCHADEN = p.damage;    // der Schaden, mit dem die Runde begonnen hat
+        // Doppelt so gross: die eigene Zeichnung wird um den Mittelpunkt skaliert
+        // (Muster wie croc12 Riesen-Krokodil - js/pandafreund.js bleibt unveraendert).
+        const original = PandaBuddy.prototype.draw;
+        p.draw = function (ctx, camera) {
+            if (baer <= 0) { original.call(this, ctx, camera); return; }
+            const pos = camera.worldToScreen(this.x, this.y);
+            const cx = pos.x + this.w / 2, cy = pos.y + this.h / 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(PANDA27_SKALA, PANDA27_SKALA);
+            ctx.translate(-cx, -cy);
+            original.call(this, ctx, camera);
+            ctx.restore();
+        };
+        p.hooks.onUpdate.push(dt => {
+            if (baer > 0) {
+                baer -= dt;
+                p.damage = GRUND_SCHADEN * PANDA27_SKALA;    // schlaegt doppelt zu (Pflanzen aus js/pandafreund.js)
+                if (c.welt) escapeFromWalls(p, c.welt, 2);   // in der Groesse nicht in der Wand stecken bleiben
+                if (baer <= 0) {
+                    p._baerenkraft = 0;
+                    p.damage = GRUND_SCHADEN;
+                    p.x += (p.w - KLEIN.w) / 2; p.y += (p.h - KLEIN.h) / 2;   // Mitte halten
+                    p.w = KLEIN.w; p.h = KLEIN.h;
+                    FX.burst(p.centerX(), p.centerY(), ['#ffd9a0', '#ffffff'], 9, 90, 0.45, { kind: 'smoke', size: 4 });
+                }
+                return;
+            }
+            bereit -= dt;
+            if (bereit > 0 || !pandaKann(p)) return;
+            if (!pandaNextEnemy(p.centerX(), p.centerY(), PANDA27_WEITE)) return;
+            bereit = PANDA27_TAKT;
+            baer = PANDA27_DAUER;
+            p.damage = GRUND_SCHADEN * PANDA27_SKALA;        // ab dem ersten Bild der Phase doppelter Schaden
+            p._baerenkraft = 1;                              // Merker fuer die Probe
+            p.x -= (GROSS.w - p.w) / 2; p.y -= (GROSS.h - p.h) / 2;
+            p.w = GROSS.w; p.h = GROSS.h;
+            escapeFromWalls(p, c.welt, 3);
+            FX.ring(p.centerX(), p.centerY(), '#ffb347', 62, 0.5, 6);
+            FX.burst(p.centerX(), p.centerY(), ['#ffb347', '#ffd9a0', '#ffffff'], 16, 160, 0.6, { kind: 'smoke', size: 5 });
+            FX.text(p.centerX(), p.centerY() - 34, 'Bärenkraft!', '#ffd9a0', 12, { life: 1.4 });
+            if (Game.camera) Game.camera.shake(6, 0.28);
+            Sound.powerUp();
+        });
+        // der Schockring um den Riesen: laeuft innerhalb der Vergroesserung mit,
+        // der Mittelpunkt bleibt dort, wo er hingehoert
+        p.hooks.onDraw.push(ctx => {
+            if (baer <= 0) return;
+            const cam = (c.game && c.game.camera) || Game.camera;
+            if (!cam) return;
+            const pos = cam.worldToScreen(p.x, p.y);
+            const cx = pos.x + p.w / 2, cy = pos.y + p.h / 2;
+            Art.glow(ctx, cx, cy, 30, '#ffb347', 0.3);
+            Art.ring(ctx, cx, cy, 21 + Math.sin(Art.time * 6) * 1.4, '#ffb347', 2.2, 0.6);
+        });
+    },
 });
 
 registerUpgrade({
@@ -2310,5 +2445,39 @@ registerUpgrade({
     text: 'Der Panda stellt vier Sekunden lang eine Holzwand vor sich auf, die die Geschosse aufhält.',
     where: 'Welt 65 schaffen',
     istFrei: g => !!g.unlockedWoodShield,
-    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 65) */ },
+    apply(c) {
+        const p = c.panda;
+        if (!p) return;
+        let bereit = 2, schild = null;
+        p.hooks.onUpdate.push(dt => {
+            if (schild) {
+                // Gegnergeschosse abstellen, die gegen das Holz fliegen (beide Seiten, wie eine echte Wand)
+                for (const proj of (Game.projectiles || [])) {
+                    if (!proj || proj.dead || proj.owner !== 'enemy' || !schild.haelt(proj)) continue;
+                    proj.dead = true;
+                    schild.geblockt++;
+                    FX.burst(proj.x, proj.y, ['#a8763a', '#e8c890', '#ffffff'], 7, 110, 0.35, { kind: 'spark' });
+                    FX.ring(proj.x, proj.y, '#e8c890', 13, 0.25, 2);
+                    Sound.hit();
+                }
+                if (!schild.update(dt)) {
+                    FX.burst(schild.x, schild.y, ['#a8763a', '#8a5a2a'], 10, 90, 0.5, { kind: 'smoke', size: 4 });
+                    schild = null;
+                    if (Game.roundHooks) Game.roundHooks.__holzschild = null;
+                }
+                return;
+            }
+            bereit -= dt;
+            if (bereit > 0 || !pandaKann(p)) return;
+            const punkt = pandaSchildPunkt(p, c.welt);
+            if (!punkt) { bereit = 0.8; return; }     // vor der Nase ist eine Mauer - kurz warten
+            bereit = PANDA28_TAKT;
+            schild = new HolzSchild(punkt.x, punkt.y, punkt.winkel, PANDA28_DAUER);
+            if (Game.roundHooks) Game.roundHooks.__holzschild = schild;   // fuer die Probe erreichbar
+            FX.burst(punkt.x, punkt.y, ['#a8763a', '#e8c890', '#eaffd0'], 12, 110, 0.5, { kind: 'spark' });
+            FX.text(punkt.x, punkt.y - 26, 'Holzschild!', '#e8c890', 12, { life: 1.2 });
+            Sound.powerUp();
+        });
+        if (Game.roundHooks) Game.roundHooks.onDrawWorld.push((ctx, camera) => { if (schild) schild.draw(ctx, camera); });
+    },
 });
