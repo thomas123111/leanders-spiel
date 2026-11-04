@@ -1754,3 +1754,25 @@ registerUpgrade({
         });
     },
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── juri26 Hamsterrad-Sprint (Welt 60) und juri27 Feder-Wirbel (Welt 64) ──
+// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
+// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
+// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// ══════════════════════════════════════════════════════════════════════════
+registerUpgrade({
+    id: 'juri26', figur: 'juri', name: 'Hamsterrad-Sprint', emoji: '💨', welt: 60,
+    text: 'Juri rennt drei Sekunden lang doppelt so schnell und rempelt dabei die Gegner um.',
+    where: 'Welt 60 schaffen',
+    istFrei: g => !!g.unlockedHamsterSprint,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 60) */ },
+});
+
+registerUpgrade({
+    id: 'juri27', figur: 'juri', name: 'Feder-Wirbel', emoji: '🪶', welt: 64,
+    text: 'Juris Hammerschlag wirbelt Federn auf, die die Gegner rundherum eine Sekunde lang verwirren.',
+    where: 'Welt 64 schaffen',
+    istFrei: g => !!g.unlockedFeatherWhirl,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 64) */ },
+});

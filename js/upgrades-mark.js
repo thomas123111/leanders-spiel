@@ -1845,3 +1845,25 @@ MarkExtras.herz = herz;
         },
     });
 })();
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── mark26 Schallball (Welt 59) und mark27 Blubberball (Welt 63) ──
+// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
+// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
+// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// ══════════════════════════════════════════════════════════════════════════
+registerUpgrade({
+    id: 'mark26', figur: 'mark', name: 'Schallball', emoji: '🔊', welt: 59,
+    text: 'Marks Ball macht beim Treffer eine Schallwelle, die Gegner rundherum kurz zurückstößt.',
+    where: 'Welt 59 schaffen',
+    istFrei: g => !!g.unlockedSonicBall,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 59) */ },
+});
+
+registerUpgrade({
+    id: 'mark27', figur: 'mark', name: 'Blubberball', emoji: '🫧', welt: 63,
+    text: 'Trifft Marks Ball, steckt die Blase den Gegner zwei Sekunden lang ein – er kann in der Zeit nicht angreifen.',
+    where: 'Welt 63 schaffen',
+    istFrei: g => !!g.unlockedBubbleBall,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 63) */ },
+});

@@ -43,6 +43,11 @@ const Sound = new Proxy({}, { get: () => () => {} });
 <script src="../js/entities.js"></script>
 <script src="../js/entities2.js"></script>
 <script src="../js/pandafreund.js"></script>
+<!-- Die Galerie zeigt nur Figuren und lädt deshalb js/main.js nicht. js/upgrades.js liefert die
+     Haken-Helfer (setupHooks), die js/player.js, js/entities.js und js/pandafreund.js beim Bauen
+     ihrer Figuren brauchen; sein Spiel-Beiwerk hängt es an ein Game - für die Galerie ein leeres. -->
+<script>window.Game = window.Game || {};</script>
+<script src="../js/upgrades.js"></script>
 <script src="../js/zombie.js"></script>
 <script src="../js/butterfly.js"></script>
 <script src="../js/dragon.js"></script>
@@ -79,6 +84,14 @@ const Sound = new Proxy({}, { get: () => () => {} });
 <script src="../js/noodle.js"></script>
 <script src="../js/bee.js"></script>
 <script src="../js/monkey.js"></script>
+<script src="../js/armadillo.js"></script>
+<script src="../js/echobat.js"></script>
+<script src="../js/hamster.js"></script>
+<script src="../js/bear.js"></script>
+<script src="../js/seahorse.js"></script>
+<script src="../js/mermaid.js"></script>
+<script src="../js/owl.js"></script>
+<script src="../js/beaver.js"></script>
 <script src="../js/player.js"></script>
 <script>
 const Game = {
@@ -123,6 +136,9 @@ const KLASSEN = [
     'GummyBear', 'BossGiantGummyBear', 'ArmorRat', 'BossGiantRat', 'Scorpion', 'BossGiantScorpion',
     // Welt 54-57 (Gerüst, Figuren sind noch Platzhalter)
     'PuddingMonster', 'BossGiantPudding', 'NoodleMonster', 'BossGiantNoodle', 'Bee', 'BossBeeQueen', 'Monkey', 'BossGiantMonkey',
+    // Welt 58-65 (Gerüst, Figuren sind noch Platzhalter)
+    'Armadillo', 'BossGiantArmadillo', 'EchoBat', 'BossBatMother', 'Hamster', 'BossGiantHamster', 'HoneyBear', 'BossGrizzly',
+    'SeahorseRider', 'BossSeaDragon', 'Mermaid', 'BossMermaidQueen', 'Owl', 'BossGreatOwl', 'Beaver', 'BossBeaverEngineer',
     // Training
     'TrainingTargetRobot', 'TrainingPatrolRobot', 'TrainingShooterRobot',
     // Mark & Freunde, Loot

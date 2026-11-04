@@ -796,6 +796,96 @@ const WORLD_THEMES = {
         deco: [['fern', 1.4], ['leaf', 1.2], ['pebble', 1], ['flower', 0.8], ['star', 0.6], ['splat', 0.6]], rate: 0.3,
         flowers: ['#ffd23f', '#ff6a9a', '#ffffff'], sk: 'balls', win: 'firefly', glow: '#bff6e0',
     },
+    // Welt 58: Guerteltier-Canyon – rote Sandsteinschlucht, trockene Grasbueschel, Kakteen und
+    // Felsbrocken, Rampen, ueber die die Guerteltiere rollen (Boss-Raum: Sandstein-Arena)
+    armadillo: {
+        void: '#3a1a0c', vignette: 0.22, shade: '#6a3418', fs: 'sand', floor: ['#e0b884', '#d8ac78'],
+        ws: 'strata', wall: '#a8452a', wallF: '#5f2412', accent: '#e8763a', tints: ['#eec894', '#e6bd86', '#f6dcae', '#d8a874'],
+        deep: 0.34, deepCol: '#7a3a18', arena: '#d8946a',
+        bush: ['#8a8a3a', '#a8a44a', '#d0c878'], bx: 'cattail', bxc: ['#ffd23f', '#ff8c4a'],
+        water: 'water', wc: ['#2a8aa0', '#4ac0cc', '#dcfff4'], bone: '#f2e2c0', pad: '#e8763a',
+        deco: [['cactus', 1.4], ['pebble', 1.2], ['tuft', 1.2], ['shard', 1], ['crack', 1], ['cone', 0.7]], rate: 0.3,
+        sk: 'lantern', win: 'fossil', glow: '#ffd6a0',
+    },
+    // Welt 59: Fledermausgrotte – dunkle Tropfsteingrotte, leuchtende Kristalle und Pilze geben Licht,
+    // stehende Pfuetzen spiegeln sie (Boss-Raum: grosse Tropfstein-Halle)
+    echobat: {
+        void: '#07051a', vignette: 0.5, shade: '#12102a', fs: 'cave', floor: ['#4a4460', '#443e58'],
+        ws: 'rock', wall: '#6a6288', wallF: '#2e2a44', accent: '#b07aff', tints: ['#5a5478', '#544e70', '#665f88', '#4e4868'],
+        deep: 0.5, deepCol: '#101a3a', arena: '#7a6aa8',
+        bush: ['#2a2a4a', '#3f3a66', '#8f7ad0'], bx: 'glow', bxc: ['#b07aff', '#7fe0ff', '#ffffff'],
+        water: 'water', wc: ['#16264f', '#3a5aa8', '#bcd8ff'], bone: '#dcd4ec', pad: '#b07aff',
+        deco: [['crystal', 1.4], ['puddle', 1.2], ['glowshroom', 1], ['shard', 1], ['pebble', 0.8], ['sparkle', 0.8]], rate: 0.3,
+        dark: 0.5, darkCol: '#04030f', sk: 'lantern', win: 'crystal', glow: '#c8a0ff',
+    },
+    // Welt 60: Hamsterlabyrinth – Hamsterkaefig von innen: Holzspaene als Boden, Roehren-Tunnel als
+    // Gaenge, Futternaepfe und Gitterwaende (Boss-Raum: grosse Kaefigmitte mit Riesenrad)
+    hamster: {
+        void: '#2a1a10', vignette: 0.24, shade: '#4a3018', fs: 'blotch', floor: ['#e8d0a0', '#e0c694'],
+        ws: 'brass', wall: '#c8a05a', wallF: '#7a5a28', accent: '#ffb84a', tints: ['#f0dcb0', '#e8d2a4', '#f8e8c4', '#dcc494'],
+        deep: 0.34, deepCol: '#6a4a18', arena: '#f0d8a8',
+        bush: ['#d8c088', '#e8d4a4', '#f8ecd0'], bx: 'none',
+        water: 'goo', wc: ['#c8a04a', '#e8c878', '#fff2cc'], bone: '#f8ecd0', pad: '#ffb84a',
+        deco: [['leaf', 1.3], ['cone', 1], ['grate', 0.9], ['ball', 0.8], ['can', 0.8], ['splat', 0.7]], rate: 0.32,
+        sk: 'balls', win: 'crate', glow: '#ffe0a0',
+    },
+    // Welt 61: Baerenhoehle – Waldhoehle mit Felswaenden, Baumwurzeln von oben, Beerenstrauchern,
+    // Hoehlenbach und Honig an den Waenden (Boss-Raum: Hoehle mit Honigthron)
+    bear: {
+        void: '#14100a', vignette: 0.34, shade: '#241a10', fs: 'cave', floor: ['#6a5a42', '#625440'],
+        ws: 'darktree', wall: '#6a4a2c', wallF: '#38240f', accent: '#e8a03a', tints: ['#7a6a4e', '#726246', '#84745a', '#685840'],
+        deep: 0.44, deepCol: '#1a3a4a', arena: '#9a7a4e',
+        bush: ['#3a6a34', '#5a9644', '#a8d06a'], bx: 'berries', bxc: ['#ff4a5a', '#ffd23f'],
+        water: 'water', wc: ['#1a5a7a', '#3f9ab8', '#d0f4ff'], bone: '#f0e6d0', pad: '#e8a03a',
+        deco: [['mushroom', 1.2], ['cone', 1.2], ['fern', 1.1], ['pebble', 1], ['splat', 0.9], ['apple', 0.6]], rate: 0.3,
+        dark: 0.32, darkCol: '#0c0804', sk: 'lantern', win: 'cave', glow: '#ffcf6b',
+    },
+    // Welt 62: Seepferdchen-Garten – Unterwassergarten mit Seegras-Hecken, Korallenbeeten,
+    // Muschelwegen und Lichtstreifen von oben (Boss-Raum: lichtes Korallenrondell)
+    seahorse: {
+        void: '#04202e', vignette: 0.3, shade: '#0a3a4a', fs: 'sand', floor: ['#d8e8d0', '#cfe2c6'],
+        ws: 'reeds', wall: '#2f9c8a', wallF: '#12564f', accent: '#4fd8c0', tints: ['#e2f0da', '#d8e8d0', '#eaf6e2', '#c8dcc0'],
+        deep: 0.5, deepCol: '#063a58', arena: '#9fe8d8',
+        bush: ['#1f8a6a', '#3fb88a', '#8fe8b8'], bx: 'cattail', bxc: ['#ffd23f', '#ffffff'],
+        water: 'koi', wc: ['#1a6a9a', '#3fc8d8', '#d8fff4'], lily: true, bone: '#f4ecdc', pad: '#4fd8c0',
+        deco: [['bubble', 1.4], ['lily', 1.2], ['fish', 1], ['scale', 0.9], ['pebble', 0.9], ['star', 0.8]], rate: 0.32,
+        petals: ['#ff7a9a', '#ffb35a', '#ff6ad0', '#ffe14a', '#9fffe0'],
+        sk: 'bloom', win: 'porthole', glow: '#9fffe0',
+    },
+    // Welt 63: Perlenpalast – versunkener Palast mit Perlmutt-Saeulen, Riesenmuscheln, Seetang-
+    // haengern und leuchtenden Quallenlampen (Boss-Raum: Thronsaal mit Perlenmuschel)
+    mermaid: {
+        void: '#04182e', vignette: 0.34, shade: '#0c2a4a', fs: 'plate', floor: ['#bcd0e8', '#b0c6e0'],
+        ws: 'basalt', wall: '#d8e0f0', wallF: '#6a7ea0', accent: '#7fb6ff', tints: ['#c8daf0', '#bcd0e8', '#dae8f8', '#b0c4dc'],
+        deep: 0.5, deepCol: '#08284a', arena: '#cfe0f8',
+        bush: ['#1f6a8a', '#3f9ab0', '#8fd8e8'], bx: 'cattail', bxc: ['#ffd23f', '#ffffff'],
+        water: 'water', wc: ['#1a5ac0', '#3f9af0', '#d8f0ff'], bone: '#f2f4fa', pad: '#7fb6ff',
+        deco: [['bubble', 1.4], ['crystal', 1.1], ['sparkle', 1], ['gem', 0.9], ['scale', 0.9], ['star', 0.7]], rate: 0.32,
+        sk: 'lantern', win: 'porthole', glow: '#bfe0ff',
+    },
+    // Welt 64: Eulenturm – alter Turm bei Nacht: Holzdielen, Buecherregale, runde Fenster mit
+    // Mondlicht, Nester und Federn (Boss-Raum: Turmspitze unter dem Mondfenster)
+    owl: {
+        void: '#060a1c', vignette: 0.44, shade: '#101a34', fs: 'tatami', floor: ['#8a6a46', '#806242'],
+        ws: 'bricks', wall: '#a8845a', wallF: '#5a3f22', accent: '#ffd98a', tints: ['#96764f', '#8c6d48', '#a07e56', '#7e6140'],
+        deep: 0.46, deepCol: '#0a1838', arena: '#c8a878',
+        bush: ['#5a4a2a', '#7a683a', '#c0a86a'], bx: 'none',
+        water: 'water', wc: ['#1a3a7a', '#3f6ac0', '#cfe0ff'], bone: '#f4ead2', pad: '#ffd98a',
+        deco: [['book', 1.4], ['paper', 1.2], ['candle', 0.9], ['clockmark', 0.8], ['cone', 0.7], ['splat', 0.6]], rate: 0.3,
+        dark: 0.42, darkCol: '#040814', sk: 'desk', win: 'clock', glow: '#ffe8a8',
+    },
+    // Welt 65: Biberdamm (letzte Welt) – Fluss mit grossem Holzdamm, Kaelen, treibenden
+    // Baumstaemmen, Seerosen und angenagten Baumstuempfen (Boss-Raum: Dammkrone ueber dem Kanal)
+    beaver: {
+        void: '#0c2414', vignette: 0.26, shade: '#14381f', fs: 'grass', floor: ['#6f9f5a', '#679752'],
+        ws: 'bamboo', wall: '#9a6a3a', wallF: '#5a3a1a', accent: '#d8913a', tints: ['#7cab64', '#74a35c', '#88b771', '#6c9c56'],
+        deep: 0.44, deepCol: '#14486a', arena: '#a8d08a',
+        bush: ['#2a6a34', '#46963d', '#8fcf5a'], bx: 'cattail', bxc: ['#ffd23f', '#ffffff'],
+        water: 'water', wc: ['#1a6a9a', '#3fa8c8', '#d8f6ff'], lily: true, bone: '#f6f0de', pad: '#d8913a',
+        deco: [['tuft', 1.4], ['cone', 1.2], ['lily', 1], ['puddle', 1], ['pebble', 0.9], ['mushroom', 0.7]], rate: 0.32,
+        petals: ['#ffffff', '#ffe14a', '#ff9ad0', '#ff8c4a'],
+        sk: 'bloom', win: 'crate', glow: '#ffd88a',
+    },
 };
 
 // Welt 24: Die drei Elemente des Drachenvaters (und Gold dazwischen) liegen als Zonen über der Karte:
@@ -6479,3 +6569,15 @@ const WORLD54_LEVEL = createLateLevel(70, 62, 24, 5454, 6, 5, 4, 2);
 const WORLD55_LEVEL = createLateLevel(70, 62, 24, 5555, 7, 4, 4, 2);
 const WORLD56_LEVEL = createLateLevel(70, 64, 24, 5656, 4, 6, 4, 2);
 const WORLD57_LEVEL = createLateLevel(72, 64, 25, 5757, 5, 5, 4, 3);
+// Welten 58-65 (Geruest): Karten wie bei 54-57. Welt 58 hat extra viele Sprungpads (die Rampen der
+// Schlucht), Welt 59 kaum Wasser dafuer mehr Fels, Welt 60 einheckende Hecken wie ein Labyrinth,
+// Welt 61 den Hoehlenbach, Welt 62 und 63 viel Wasser, Welt 64 enge Turmraeume, Welt 65 die Kanaele.
+// Welt 65 ist die letzte Welt – ihr Sieg beendet das Spiel (Ende WIN).
+const WORLD58_LEVEL = createLateLevel(72, 62, 24, 5858, 4, 5, 4, 3);
+const WORLD59_LEVEL = createLateLevel(70, 62, 24, 5959, 3, 4, 5, 2);
+const WORLD60_LEVEL = createLateLevel(70, 64, 24, 6060, 3, 7, 4, 2);
+const WORLD61_LEVEL = createLateLevel(72, 62, 24, 6161, 5, 5, 4, 2);
+const WORLD62_LEVEL = createLateLevel(70, 64, 25, 6262, 7, 5, 4, 2);
+const WORLD63_LEVEL = createLateLevel(70, 62, 25, 6363, 6, 4, 5, 2);
+const WORLD64_LEVEL = createLateLevel(68, 60, 24, 6464, 3, 4, 5, 2);
+const WORLD65_LEVEL = createLateLevel(72, 64, 25, 6565, 8, 5, 4, 2);

@@ -2609,6 +2609,7 @@ class Juri {
         this.poisonTimer = 0; this.poisonTick = 0;   // > 0: vergiftet (zieht Leben ab, kein Tempo-Abzug)
         this.sleepTimer = 0; this.sleepGuard = 0;    // > 0: eingeschlafen, danach Schonzeit gegen neues sleep
         this.slimeTimer = 0; this.slimeGuard = 0;    // > 0: eingesleimt (nur ~20 % Tempo), danach Schonzeit gegen neues slime
+        this.dazeTimer = 0; this.dazeGuard = 0;      // > 0: betäubt vom Boxhieb, danach Schonzeit gegen neues daze
         this.seed = Math.random() * 10;
         this.stunTimer = 0;   // > 0: betäubt (z. B. vom Hammer des Riesen-Zombies)
         this.koTimer = 0;     // > 0: k.o. am Boden (Drachenstrahl), steht danach mit halben LP wieder auf
@@ -2651,6 +2652,14 @@ class Juri {
         return true;
     }
 
+    // Betäubt vom Boxhieb: steht drei Sekunden mit Sternchen still, haut nicht – und fällt dabei
+    // ausdrücklich nicht k.o. Danach Schonzeit, in der kein neues daze wirkt.
+    daze(seconds = 3) {
+        if (this.dead || this.koTimer > 0 || this.dazeGuard > 0) return false;
+        this.dazeTimer = Math.max(this.dazeTimer, seconds);
+        return true;
+    }
+
     // Einschleimen: läuft nur noch sehr langsam (etwa 20 % Tempo), haut aber weiter – und fällt dabei
     // ausdrücklich nicht k.o. Danach Schonzeit, in der kein neues slime wirkt.
     slime(seconds) {
@@ -2671,6 +2680,7 @@ class Juri {
         c.koDur = seconds;
         c.hp = 0;
         c.stunTimer = 0;
+        c.dazeTimer = 0;
         c.hitFlash = 0.12;
         c.moving = false;
         c.target = null;
@@ -2764,6 +2774,23 @@ class Juri {
         if (c.sleepTimer <= 0) {
             c.sleepTimer = 0;
             c.sleepGuard = Juri.SLEEP_GUARD;
+        }
+        return true;
+    }
+
+    // ── Betäubt vom Boxhieb (Riesenboxer, Welt 58–65, für alle Begleiter gleich): drei Sekunden still
+    // stehen mit Sternchen, danach 1,5 s Schonzeit. Die Figur fällt dabei ausdrücklich nicht k.o. ──
+
+    static get DAZE_GUARD() { return 1.5; }
+
+    // Betäubung abzählen; true = steht noch benommen. Beim Aufklaren beginnt die Schonzeit.
+    static dazeUpdate(c, dt) {
+        if (c.dazeGuard > 0) c.dazeGuard = Math.max(0, c.dazeGuard - dt);
+        if (!(c.dazeTimer > 0)) return false;
+        c.dazeTimer -= dt;
+        if (c.dazeTimer <= 0) {
+            c.dazeTimer = 0;
+            c.dazeGuard = Juri.DAZE_GUARD;
         }
         return true;
     }
@@ -2938,8 +2965,9 @@ class Juri {
         Juri.poisonUpdate(this, dt);
         const asleep = Juri.sleepUpdate(this, dt);
         const slimed = Juri.slimeUpdate(this, dt);
+        const dazed = Juri.dazeUpdate(this, dt);
         // Betäubt oder eingeschlafen: steht still, haut nicht, springt nicht zu Mark
-        if (this.stunTimer > 0 || asleep) {
+        if (this.stunTimer > 0 || asleep || dazed) {
             if (this.stunTimer > 0) this.stunTimer -= dt;
             this.moving = false;
             this.stuckTimer = 0;
@@ -3068,7 +3096,7 @@ class Juri {
         // Betäubt: schwankt um die Füße, Spiralaugen, Sterne über dem Kopf.
         // K.o.: liegt am Boden, erst benommen (Spiralaugen, Sterne), dann schlafend („Zzz").
         const ko = this.koTimer > 0;
-        const stunned = !ko && this.stunTimer > 0;
+        const stunned = !ko && (this.stunTimer > 0 || this.dazeTimer > 0);
         const dizzy = stunned || (ko && this.koTimer > this.koDur - 2.5);
         const sleeping = !ko && !stunned && this.sleepTimer > 0;
         if (ko || stunned || sleeping) {
@@ -3279,6 +3307,7 @@ class ShadowCrocodile {
         this.poisonTimer = 0; this.poisonTick = 0;   // > 0: vergiftet (zieht Leben ab, kein Tempo-Abzug)
         this.sleepTimer = 0; this.sleepGuard = 0;    // > 0: eingeschlafen, danach Schonzeit gegen neues sleep
         this.slimeTimer = 0; this.slimeGuard = 0;    // > 0: eingesleimt (nur ~20 % Tempo), danach Schonzeit gegen neues slime
+        this.dazeTimer = 0; this.dazeGuard = 0;      // > 0: betäubt vom Boxhieb, danach Schonzeit gegen neues daze
         this.seed = Math.random() * 10;
         this.stunTimer = 0;   // > 0: betäubt (z. B. vom Hammer des Riesen-Zombies)
         this.koTimer = 0;     // > 0: k.o. am Boden (Drachenstrahl), steht danach mit halben LP auf.
@@ -3321,6 +3350,14 @@ class ShadowCrocodile {
         return true;
     }
 
+    // Betäubt vom Boxhieb: steht drei Sekunden mit Sternchen still, spuckt nicht – und fällt dabei
+    // ausdrücklich nicht k.o. Danach Schonzeit, in der kein neues daze wirkt.
+    daze(seconds = 3) {
+        if (this.dead || this.koTimer > 0 || this.dazeGuard > 0) return false;
+        this.dazeTimer = Math.max(this.dazeTimer, seconds);
+        return true;
+    }
+
     // Einschleimen: läuft nur noch sehr langsam (etwa 20 % Tempo), spuckt aber weiter – und fällt dabei
     // ausdrücklich nicht k.o. Danach Schonzeit, in der kein neues slime wirkt.
     slime(seconds) {
@@ -3342,8 +3379,9 @@ class ShadowCrocodile {
         Juri.poisonUpdate(this, dt);
         const asleep = Juri.sleepUpdate(this, dt);
         const slimed = Juri.slimeUpdate(this, dt);
+        const dazed = Juri.dazeUpdate(this, dt);
         // Betäubt oder eingeschlafen: steht still, spuckt nicht, springt nicht zu Mark
-        if (this.stunTimer > 0 || asleep) {
+        if (this.stunTimer > 0 || asleep || dazed) {
             if (this.stunTimer > 0) this.stunTimer -= dt;
             this.moving = false;
             this.stuckTimer = 0;
@@ -3445,7 +3483,7 @@ class ShadowCrocodile {
         // Betäubt: schwankt um die Füße, Spiralaugen, Sterne über dem Kopf.
         // K.o.: liegt am Boden, erst benommen (Spiralaugen, Sterne), dann schlafend („Zzz").
         const ko = this.koTimer > 0;
-        const stunned = !ko && this.stunTimer > 0;
+        const stunned = !ko && (this.stunTimer > 0 || this.dazeTimer > 0);
         const dizzy = stunned || (ko && this.koTimer > this.koDur - 2.5);
         const sleeping = !ko && !stunned && this.sleepTimer > 0;
         if (ko || stunned || sleeping) {

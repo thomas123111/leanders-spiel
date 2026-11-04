@@ -60,6 +60,14 @@ const WORLDS = [
     { name: 'Nudelland', theme: 'noodle', accent: '#ff5a4a', emoji: '🍝', boss: 'Riesen-Spaghetti-Monster' },
     { name: 'Bienenstock', theme: 'bee', accent: '#ffc21f', emoji: '🐝', boss: 'Bienenkönigin' },
     { name: 'Affeninsel', theme: 'monkey', accent: '#c98a4a', emoji: '🐒', boss: 'Riesenaffe' },
+    { name: 'Gürteltier-Canyon', theme: 'armadillo', accent: '#e8763a', emoji: '🌵', boss: 'Panzerkönig' },
+    { name: 'Fledermausgrotte', theme: 'echobat', accent: '#b07aff', emoji: '🦇', boss: 'Fledermaus-Mutter' },
+    { name: 'Hamsterlabyrinth', theme: 'hamster', accent: '#ffb84a', emoji: '🐹', boss: 'Riesenhamster Pausback' },
+    { name: 'Bärenhöhle', theme: 'bear', accent: '#e8a03a', emoji: '🐻', boss: 'Grizzly-Koloss' },
+    { name: 'Seepferdchen-Garten', theme: 'seahorse', accent: '#4fd8c0', emoji: '🐠', boss: 'Seedrache' },
+    { name: 'Perlenpalast', theme: 'mermaid', accent: '#7fb6ff', emoji: '🧜', boss: 'Meereskönigin Perla' },
+    { name: 'Eulenturm', theme: 'owl', accent: '#ffd98a', emoji: '🦉', boss: 'Uhu der Weise' },
+    { name: 'Biberdamm', theme: 'beaver', accent: '#d8913a', emoji: '🦫', boss: 'Biber-Ingenieur' },
 ];
 
 const LAST_WORLD = WORLDS.length - 1;

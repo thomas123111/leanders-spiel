@@ -222,10 +222,11 @@ for (const n of worlds) {
     console.log(`${ok ? 'OK  ' : 'FEHLER'} Welt ${n}: ${r.fehler ? 'bei „' + r.schritt + '“: ' + r.fehler
         : `Gegner ${r.gegner} (${r.arten}), Boss ${r.boss} ${r.bossHp} LP, im Raum ${r.imRaum}, Geschosse max ${r.geschosseMax}, Ende ${r.ende}, Zustände ${r.zustaende}`}`);
 }
-// ── Zustände Gift, Schlaf und Einschleimen: eigene Probe in Welt 51 (Mark, Juri, Krokodil, Panda) ──
+// ── Zustände Gift, Schlaf, Einschleimen und Betäubt: eigene Probe in Welt 51 (Mark, Juri, Krokodil, Panda) ──
 // Gift zieht ein halbes Herz pro Sekunde ab, macht nicht langsamer und endet von selbst.
 // Schlaf hält fest (kein Laufen, kein Angriff), danach 1,5 s Schonzeit. Die Freunde fallen nicht k.o.
 // Einschleimen (Welt 51): drei Sekunden kleben – die Figur läuft nur mit ~20 % Tempo, danach 1,5 s Schonzeit.
+// Betäubt (Riesenboxer, Welt 58–65): drei Sekunden still stehen mit Sternchen und kein Angriff, danach 1,5 s Schonzeit.
 gameErrors.length = 0;
 const z = vm.runInContext(`(function () {
     const r = { fehl: null, schritt: 'start' };
@@ -281,9 +282,13 @@ const z = vm.runInContext(`(function () {
             51: 'unlockedStickyBall', 52: 'unlockedDoubleHammer', 53: 'unlockedPoisonSpit',
             54: 'unlockedRubberHammer', 55: 'unlockedVineBind', 56: 'unlockedPoisonBlooms',
             57: 'unlockedCoconutTube',
+            58: 'unlockedArmadilloRoll', 59: 'unlockedSonicBall', 60: 'unlockedHamsterSprint',
+            61: 'unlockedBearStrength', 62: 'unlockedWaterJet', 63: 'unlockedBubbleBall',
+            64: 'unlockedFeatherWhirl', 65: 'unlockedWoodShield',
         };
         // Der Lauf setzt das freigeschaltete Maximum vorab hoch, deshalb kommt die Weltenliste von außen here.
-        const gespielt = [45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57].filter(w => (${JSON.stringify(worlds)}).includes(w));
+        const gespielt = [45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65]
+            .filter(w => (${JSON.stringify(worlds)}).includes(w));
         r.merker = gespielt.map(w => feld[w] + '=' + Game[feld[w]]).join(' ');
         r.merkerOk = gespielt.every(w => Game[feld[w]] === true);
 
@@ -396,6 +401,60 @@ const z = vm.runInContext(`(function () {
         r.freundeSchleimSchon = j.slime(1) === false && k.slime(1) === false;
         durch(1.6);
         r.freundeSchleimFrisch = j.slime(2) === true && k.slime(2) === true && (!pb || pb.slime(2) === true);
+
+        // ── Betäubt vom Riesenboxer (Welt 58–65): drei Sekunden still, kein Wurf, danach 1,5 s Schonzeit ──
+        r.schritt = 'betaeubt';
+        for (const c of [p, j, k, pb]) { if (c) { c.dazeTimer = 0; c.dazeGuard = 0; } }
+        // Schutz wie bei Schlaf: Krone und Auto lassen die Betäubung gar nicht erst wirken
+        p.dodging = false; p.autoActive = false; p.crownShieldTimer = 5;
+        r.betaeubtKrone = p.daze(3) === false;
+        p.crownShieldTimer = 0; p.autoActive = true;
+        r.betaeubtAuto = p.daze(3) === false;
+        p.autoActive = false;
+        r.betaeubtWirkte = p.daze(3) === true && p.dazeTimer === 3;   // eine Zeile in der Weltdatei genügt
+        p.dazeTimer = 0; p.dazeGuard = 0;
+        // Feuer gehalten, dazu die Richtung, in der er eben frei laufen kann
+        Input.update = () => {};
+        const richtung = freieRichtung() || frei;
+        Input.update = () => { Input.direction = richtung; Input.attackPressed = true; Input.attackHeld = true; };
+        // Gezählt wird Marks Wurf selbst (main.js ruft activeWeapon.attack auf): die Geschoss-Liste
+        // enthält auch die Schüsse der Freunde (ebenfalls owner 'player') und lässt alte Bälle verblassen.
+        let wuerfe = 0;
+        const werfer = p.activeWeapon;
+        werfer.attack = ((alt) => (...a) => { wuerfe++; return alt.apply(werfer, a); })(werfer.attack);
+        const wx = p.x, wy = p.y;
+        durch(0.35);
+        r.betaeubtWach = Math.hypot(p.x - wx, p.y - wy) > 10 && wuerfe > 0;
+        p.daze(3);
+        const bx0 = p.x, by0 = p.y, wuerfe0 = wuerfe;
+        durch(2.5);
+        r.betaeubtHaeltFest = p.dazeTimer > 0 && Math.hypot(p.x - bx0, p.y - by0) < 1;
+        r.betaeubtKeinAngriff = wuerfe === wuerfe0;
+        durch(0.6);
+        r.betaeubtAufgewacht = p.dazeTimer <= 0 && p.dazeGuard > 0;
+        r.betaeubtSchonzeit = p.daze(3) === false && p.dazeTimer <= 0;
+        r.betaeubtGreiftWieder = wuerfe > wuerfe0;
+        durch(1.6);
+        r.betaeubtFrisch = p.daze(3) === true && p.dazeTimer > 0;
+        delete werfer.attack;
+        p.dazeTimer = 0; p.dazeGuard = 0;
+        Input.update = () => {};
+        r.betaeubtLaeuftWieder = !!freieRichtung();
+        Input.update = () => { Input.direction = richtung; };
+        // Freunde: stehen benommen still, fallen dabei ausdrücklich nicht k.o., danach Schonzeit
+        for (const c of [j, k, pb]) { if (c) { c.dazeTimer = 0; c.dazeGuard = 0; c.hp = c.maxHp; } }
+        const jx = j.x, jy = j.y, kx = k.x, ky = k.y;
+        r.betaeubtFreunde = j.daze(3) === true && k.daze(3) === true && (!pb || pb.daze(3) === true);
+        durch(1);
+        r.freundeBetaeubt = j.dazeTimer > 0 && k.dazeTimer > 0 && !j.dead && !k.dead
+            && Math.hypot(j.x - jx, j.y - jy) < 1 && Math.hypot(k.x - kx, k.y - ky) < 1;
+        durch(2.1);
+        r.freundeBetaeubtWeg = j.dazeTimer <= 0 && j.dazeGuard > 0 && k.dazeTimer <= 0 && !j.dead && !k.dead;
+        r.freundeBetaeubtSchon = j.daze(1) === false && k.daze(1) === false;
+        durch(1.6);
+        r.freundeBetaeubtFrisch = j.daze(2) === true && k.daze(2) === true && (!pb || pb.daze(2) === true);
+        for (const c of [j, k, pb]) { if (c) { c.dazeTimer = 0; c.dazeGuard = 0; } }
+
         r.schritt = 'fertig';
     } catch (e) {
         r.fehl = e.message + ' | ' + String(e.stack || '').split('\\n').slice(1, 3).join(' ').trim();
@@ -414,8 +473,11 @@ if (z.fehl) {
         && z.freundeDa && z.freundeLP === '6/6' && z.keinKo && z.giftWegFreunde && z.schlafFreunde
         && z.freundeRuhen && z.freundeAuf && z.freundeSchonzeit
         && z.schleimGemessen && z.schleimLangsam && z.schleimTempo && z.schleimWirkte && z.schleimNurVerlaengert
-        && z.schleimWeg && z.schleimSchonzeit && z.schleimFrisch && z.schleimFreunde
-        && z.freundeSchleim && z.freundeSchleimWeg && z.freundeSchleimSchon && z.freundeSchleimFrisch;
+         && z.schleimWeg && z.schleimSchonzeit && z.schleimFrisch && z.schleimFreunde
+         && z.freundeSchleim && z.freundeSchleimWeg && z.freundeSchleimSchon && z.freundeSchleimFrisch
+         && z.betaeubtKrone && z.betaeubtAuto && z.betaeubtWirkte && z.betaeubtWach && z.betaeubtHaeltFest && z.betaeubtKeinAngriff
+         && z.betaeubtAufgewacht && z.betaeubtSchonzeit && z.betaeubtFrisch && z.betaeubtLaeuftWieder && z.betaeubtGreiftWieder
+         && z.betaeubtFreunde && z.freundeBetaeubt && z.freundeBetaeubtWeg && z.freundeBetaeubtSchon && z.freundeBetaeubtFrisch;
     if (!gut) failed++;
     console.log(`${gut ? 'OK  ' : 'FEHLER'} Zustände: Merker ${z.merker}; Schutz durch Krone ${z.kroneSchuetzt} und Auto ${z.autoSchuetzt}; `
         + `Gift ${z.lpNach1s} LP in gut 1 s und ${z.lpNach3s} LP in gut 3 s, danach weg ${z.giftWeg}, `
@@ -425,7 +487,12 @@ if (z.fehl) {
         + `Schlaf ohne K.o. ${z.freundeRuhen}/${z.freundeAuf}, Schonzeit ${z.freundeSchonzeit}; `
         + `Schleim: Tempo ${z.schleimTempo}, langsamer unterwegs ${z.schleimLangsam}, nur verlängern ${z.schleimNurVerlaengert}, `
         + `danach weg ${z.schleimWeg}, Schonzeit ${z.schleimSchonzeit}, danach wieder ${z.schleimFrisch}; `
-        + `Freunde Schleim ${z.freundeSchleim}/${z.freundeSchleimWeg}, Schonzeit ${z.freundeSchleimSchon}, danach wieder ${z.freundeSchleimFrisch}`);
+         + `Freunde Schleim ${z.freundeSchleim}/${z.freundeSchleimWeg}, Schonzeit ${z.freundeSchleimSchon}, danach wieder ${z.freundeSchleimFrisch}; `
+         + `Betäubt: wach läuft er und wirft ${z.betaeubtWach}, benommen hält er fest ${z.betaeubtHaeltFest} `
+         + `ohne einen einzigen Wurf ${z.betaeubtKeinAngriff}, Schonzeit ${z.betaeubtSchonzeit}, `
+         + `danach wieder ${z.betaeubtFrisch}, wieder greifbar ${z.betaeubtGreiftWieder}, läuft er wieder ${z.betaeubtLaeuftWieder}, `
+         + `Schutz durch Krone ${z.betaeubtKrone} und Auto ${z.betaeubtAuto}; `
+         + `Freunde betäubt ${z.freundeBetaeubt}/${z.freundeBetaeubtWeg}, Schonzeit ${z.freundeBetaeubtSchon}, danach wieder ${z.freundeBetaeubtFrisch}`);
 }
 console.log(failed ? `${failed} von ${worlds.length} Welten mit Fehlern` : `Alle ${worlds.length} Welten in Ordnung`);
 process.exitCode = failed ? 1 : 0;

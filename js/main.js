@@ -17,7 +17,9 @@ const LEVELS = [TUTORIAL_LEVEL, WORLD1_LEVEL, WORLD2_LEVEL, WORLD3_LEVEL, WORLD4
     WORLD43_LEVEL, WORLD44_LEVEL,
     WORLD45_LEVEL, WORLD46_LEVEL, WORLD47_LEVEL, WORLD48_LEVEL, WORLD49_LEVEL, WORLD50_LEVEL,
     WORLD51_LEVEL, WORLD52_LEVEL, WORLD53_LEVEL,
-    WORLD54_LEVEL, WORLD55_LEVEL, WORLD56_LEVEL, WORLD57_LEVEL];
+    WORLD54_LEVEL, WORLD55_LEVEL, WORLD56_LEVEL, WORLD57_LEVEL,
+    WORLD58_LEVEL, WORLD59_LEVEL, WORLD60_LEVEL, WORLD61_LEVEL,
+    WORLD62_LEVEL, WORLD63_LEVEL, WORLD64_LEVEL, WORLD65_LEVEL];
 
 // Alles schwerer (Thomas und Leander, 20.10.2026: „das ist alles noch sehr einfach und langsam“).
 // Die Werte stehen zentral hier und in der Gegner-Grundklasse js/entities.js, nicht in den Welt-Dateien.
@@ -149,6 +151,15 @@ const Game = {
     unlockedVineBind: false,
     unlockedPoisonBlooms: false,
     unlockedCoconutTube: false,
+    // Belohnungen aus Welt 58-65: nur der Merker, die Wirkung sitzt am Upgrade in js/upgrades-*.js
+    unlockedArmadilloRoll: false,
+    unlockedSonicBall: false,
+    unlockedHamsterSprint: false,
+    unlockedBearStrength: false,
+    unlockedWaterJet: false,
+    unlockedBubbleBall: false,
+    unlockedFeatherWhirl: false,
+    unlockedWoodShield: false,
     maxWorldUnlocked: 1,
     trainingCompleted: false,
     coins: 0,
@@ -495,6 +506,14 @@ const Game = {
                 vineBind: this.unlockedVineBind,
                 poisonBlooms: this.unlockedPoisonBlooms,
                 coconutTube: this.unlockedCoconutTube,
+                armadilloRoll: this.unlockedArmadilloRoll,
+                sonicBall: this.unlockedSonicBall,
+                hamsterSprint: this.unlockedHamsterSprint,
+                bearStrength: this.unlockedBearStrength,
+                waterJet: this.unlockedWaterJet,
+                bubbleBall: this.unlockedBubbleBall,
+                featherWhirl: this.unlockedFeatherWhirl,
+                woodShield: this.unlockedWoodShield,
                 modeRecords: this.modeRecords,
                 upgrades: this.activeUpgrades,
                 boughtUps: this.boughtUpgrades,
@@ -562,6 +581,15 @@ const Game = {
                 this.unlockedVineBind = !!data.vineBind;
                 this.unlockedPoisonBlooms = !!data.poisonBlooms;
                 this.unlockedCoconutTube = !!data.coconutTube;
+                // Alte Spielstaende kennen die acht neuen Merker nicht: dann bleiben sie einfach aus
+                this.unlockedArmadilloRoll = !!data.armadilloRoll;
+                this.unlockedSonicBall = !!data.sonicBall;
+                this.unlockedHamsterSprint = !!data.hamsterSprint;
+                this.unlockedBearStrength = !!data.bearStrength;
+                this.unlockedWaterJet = !!data.waterJet;
+                this.unlockedBubbleBall = !!data.bubbleBall;
+                this.unlockedFeatherWhirl = !!data.featherWhirl;
+                this.unlockedWoodShield = !!data.woodShield;
                 // Rekorde der Extra-Modi: nur echte Zahlen, alte Spielstaende haben gar keine
                 this.modeRecords = {};
                 if (data.modeRecords && typeof data.modeRecords === 'object') {
@@ -680,6 +708,15 @@ const Game = {
             55: { label: 'RANKENFESSEL', coins: 0, jewels: 0, item: 'unlockedVineBind' },
             56: { label: 'GIFTBLUETEN', coins: 0, jewels: 0, item: 'unlockedPoisonBlooms' },
             57: { label: 'KOKOSNUSS-ROHR', coins: 0, jewels: 0, item: 'unlockedCoconutTube' },
+            // Welt 58-65: Upgrades als Weltbelohnung - danach nicht mehr im Shop kaufbar
+            58: { label: 'PANZERROLLE', coins: 0, jewels: 0, item: 'unlockedArmadilloRoll' },
+            59: { label: 'SCHALLBALL', coins: 0, jewels: 0, item: 'unlockedSonicBall' },
+            60: { label: 'HAMSTERRAD-SPRINT', coins: 0, jewels: 0, item: 'unlockedHamsterSprint' },
+            61: { label: 'BÄRENKRAFT', coins: 0, jewels: 0, item: 'unlockedBearStrength' },
+            62: { label: 'WASSERSTRAHL', coins: 0, jewels: 0, item: 'unlockedWaterJet' },
+            63: { label: 'BLUBBERBALL', coins: 0, jewels: 0, item: 'unlockedBubbleBall' },
+            64: { label: 'FEDER-WIRBEL', coins: 0, jewels: 0, item: 'unlockedFeatherWhirl' },
+            65: { label: 'HOLZSCHILD', coins: 0, jewels: 0, item: 'unlockedWoodShield' },
         };
     },
 
@@ -1270,6 +1307,15 @@ const Game = {
             case 55: add(NoodleMonster, 21); keyCarrier(NoodleMonster); chests(10); break;
             case 56: add(Bee, 22); keyCarrier(Bee); chests(10); break;
             case 57: add(Monkey, 22); keyCarrier(Monkey); chests(11); break;
+            // Welt 58-65: Ideen von Leander (03.11.2026), Figuren noch Platzhalter
+            case 58: add(Armadillo, 21); keyCarrier(Armadillo); chests(10); break;
+            case 59: add(EchoBat, 22); keyCarrier(EchoBat); chests(10); break;
+            case 60: add(Hamster, 21); keyCarrier(Hamster); chests(10); break;
+            case 61: add(HoneyBear, 19); keyCarrier(HoneyBear); chests(10); break;
+            case 62: add(SeahorseRider, 22); keyCarrier(SeahorseRider); chests(10); break;
+            case 63: add(Mermaid, 21); keyCarrier(Mermaid); chests(10); break;
+            case 64: add(Owl, 22); keyCarrier(Owl); chests(10); break;
+            case 65: add(Beaver, 22); keyCarrier(Beaver); chests(11); break;
         }
         this._applyDifficulty(worldNum, diff);
     },
@@ -1437,6 +1483,8 @@ const Game = {
             49: BossGiantVampire, 50: BossGiantSnowman,
             51: BossGiantGummyBear, 52: BossGiantRat, 53: BossGiantScorpion,
             54: BossGiantPudding, 55: BossGiantNoodle, 56: BossBeeQueen, 57: BossGiantMonkey,
+            58: BossGiantArmadillo, 59: BossBatMother, 60: BossGiantHamster, 61: BossGrizzly,
+            62: BossSeaDragon, 63: BossMermaidQueen, 64: BossGreatOwl, 65: BossBeaverEngineer,
         };
         // Welt 11/12 bekommen eigene Boss-Varianten (Pixel-Roboter, Sternen-Ritter), falls vorhanden
         if (typeof BossPixelRobot !== 'undefined') bosses[11] = BossPixelRobot;
@@ -1498,6 +1546,15 @@ const Game = {
             55: ['unlockedVineBind', 'Rankenfessel! 🌿'],
             56: ['unlockedPoisonBlooms', 'Giftblüten! 🌸'],
             57: ['unlockedCoconutTube', 'Kokosnuss-Rohr! 🥥'],
+            // Welt 58-65: Merker und Text, die Wirkung baut ein Folgeauftrag
+            58: ['unlockedArmadilloRoll', 'Panzerrolle! 🟤'],
+            59: ['unlockedSonicBall', 'Schallball! 🔊'],
+            60: ['unlockedHamsterSprint', 'Hamsterrad-Sprint! 💨'],
+            61: ['unlockedBearStrength', 'Bärenkraft! 💪'],
+            62: ['unlockedWaterJet', 'Wasserstrahl! 💦'],
+            63: ['unlockedBubbleBall', 'Blubberball! 🫧'],
+            64: ['unlockedFeatherWhirl', 'Feder-Wirbel! 🪶'],
+            65: ['unlockedWoodShield', 'Holzschild! 🛡️'],
         };
         const u = unlocks[this.currentWorld];
         this.lastUnlockText = '';
@@ -1883,8 +1940,10 @@ const Game = {
             }
         }
 
-        // Fernkampf
+        // Fernkampf – nach einem Boxhieb (betäubt, Welt 58–65) wirft Mark nichts: player.js hält ihn zwar
+        // an, aber der Wurf selbst sitzt hier und nicht in player.js
         if (this.player.activeWeapon.type === 'ranged' && !this.player.dead && !(this.player.stunTimer > 0) &&
+            !(this.player.dazeTimer > 0) &&
             (Input.attackPressed || Input.attackHeld || this.player.autoAttack)) {
             // Wurf-Erkennung: was der Werfer in diesem Bild neu in die Geschoss-Liste gelegt hat
             const before = this.projectiles.length;

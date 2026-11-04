@@ -1321,3 +1321,25 @@ registerUpgrade({
         k.hooks.onDraw.push(ctx => CrocUp.abzeichen(ctx, k, '🌑', '#6a3fd6'));
     },
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── croc26 Panzerrolle (Welt 58) und croc27 Wasserstrahl (Welt 62) ──
+// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
+// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
+// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// ══════════════════════════════════════════════════════════════════════════
+registerUpgrade({
+    id: 'croc26', figur: 'croc', name: 'Panzerrolle', emoji: '🟤', welt: 58,
+    text: 'Das Krokodil rollt sich wie ein Gürteltier ein, rast durch die Gegner und macht dabei Schaden. Solange es rollt, ist es unverwundbar.',
+    where: 'Welt 58 schaffen',
+    istFrei: g => !!g.unlockedArmadilloRoll,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 58) */ },
+});
+
+registerUpgrade({
+    id: 'croc27', figur: 'croc', name: 'Wasserstrahl', emoji: '💦', welt: 62,
+    text: 'Das Krokodil spritzt einen Wasserstrahl, der Gegner trifft und zurückschiebt.',
+    where: 'Welt 62 schaffen',
+    istFrei: g => !!g.unlockedWaterJet,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 62) */ },
+});

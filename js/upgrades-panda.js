@@ -2290,3 +2290,25 @@ registerUpgrade({
         });
     },
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── panda27 Bärenkraft (Welt 61) und panda28 Holzschild (Welt 65) ──
+// Ideen von Leander (03.11.2026), hier nur das Gerüst: Eintrag existiert, ist als
+// Weltbelohnung ausgezeichnet (`welt`) und damit nicht im Shop kaufbar. Die Wirkung
+// baut ein Folgeauftrag – deshalb ist apply() noch leer.
+// ══════════════════════════════════════════════════════════════════════════
+registerUpgrade({
+    id: 'panda27', figur: 'panda', name: 'Bärenkraft', emoji: '💪', welt: 61,
+    text: 'Der Panda wird fünf Sekunden lang doppelt so groß und schlägt doppelt so stark zu.',
+    where: 'Welt 61 schaffen',
+    istFrei: g => !!g.unlockedBearStrength,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 61) */ },
+});
+
+registerUpgrade({
+    id: 'panda28', figur: 'panda', name: 'Holzschild', emoji: '🛡️', welt: 65,
+    text: 'Der Panda stellt vier Sekunden lang eine Holzwand vor sich auf, die die Geschosse aufhält.',
+    where: 'Welt 65 schaffen',
+    istFrei: g => !!g.unlockedWoodShield,
+    apply(c) { /* WIRKUNG-FOLGT (Folgeauftrag Welt 65) */ },
+});

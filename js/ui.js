@@ -262,6 +262,9 @@ const UI = {
             'KLEBEBALL': 'Klebeball', 'DOPPELHAMMER': 'Doppelhammer', 'GIFTSPUCKE': 'Giftspucke',
             'GUMMIHAMMER': 'Gummihammer', 'RANKENFESSEL': 'Rankenfessel', 'GIFTBLUETEN': 'Giftblüten',
             'KOKOSNUSS-ROHR': 'Kokosnuss-Rohr',
+            'PANZERROLLE': 'Panzerrolle', 'SCHALLBALL': 'Schallball', 'HAMSTERRAD-SPRINT': 'Hamsterrad-Sprint',
+            'BÄRENKRAFT': 'Bärenkraft', 'WASSERSTRAHL': 'Wasserstrahl', 'BLUBBERBALL': 'Blubberball',
+            'FEDER-WIRBEL': 'Feder-Wirbel', 'HOLZSCHILD': 'Holzschild',
         };
         return map[r.label] || r.label;
     },

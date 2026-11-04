@@ -80,6 +80,7 @@ class PandaBuddy {
         this.poisonTimer = 0; this.poisonTick = 0;   // > 0: vergiftet (zieht Leben ab, kein Tempo-Abzug)
         this.sleepTimer = 0; this.sleepGuard = 0;    // > 0: eingeschlafen, danach Schonzeit gegen neues sleep
         this.slimeTimer = 0; this.slimeGuard = 0;    // > 0: eingesleimt (nur ~20 % Tempo), danach Schonzeit gegen neues slime
+        this.dazeTimer = 0; this.dazeGuard = 0;      // > 0: betäubt vom Boxhieb, danach Schonzeit gegen neues daze
         this.seed = Math.random() * 10;
         this.stunTimer = 0;   // > 0: betäubt (z. B. vom Hammer des Riesen-Zombies)
         this.koTimer = 0;     // > 0: k.o. am Boden (Drachenstrahl), steht danach mit halben LP auf
@@ -118,6 +119,14 @@ class PandaBuddy {
     sleep(seconds) {
         if (this.dead || this.koTimer > 0 || this.sleepGuard > 0) return false;
         this.sleepTimer = Math.max(this.sleepTimer, seconds);
+        return true;
+    }
+
+    // Betäubt vom Boxhieb: steht drei Sekunden mit Sternchen still, schießt nicht – und fällt dabei
+    // ausdrücklich nicht k.o. Danach Schonzeit, in der kein neues daze wirkt.
+    daze(seconds = 3) {
+        if (this.dead || this.koTimer > 0 || this.dazeGuard > 0) return false;
+        this.dazeTimer = Math.max(this.dazeTimer, seconds);
         return true;
     }
 
@@ -186,8 +195,9 @@ class PandaBuddy {
         Juri.poisonUpdate(this, dt);
         const asleep = Juri.sleepUpdate(this, dt);
         const slimed = Juri.slimeUpdate(this, dt);
+        const dazed = Juri.dazeUpdate(this, dt);
         // Betäubt oder eingeschlafen: steht still, schießt nicht, rollt nicht zu Mark
-        if (this.stunTimer > 0 || asleep) {
+        if (this.stunTimer > 0 || asleep || dazed) {
             if (this.stunTimer > 0) this.stunTimer -= dt;
             this.moving = false;
             this.stuckTimer = 0;
@@ -267,7 +277,7 @@ class PandaBuddy {
         const puff = this.puffTimer > 0 ? Math.min(1, this.puffTimer / 0.14) : 0;
         const charge = this.target && this.shootTimer < 0.35 ? clamp(1 - this.shootTimer / 0.35, 0, 1) : 0;
         const ko = this.koTimer > 0;
-        const stunned = !ko && this.stunTimer > 0;
+        const stunned = !ko && (this.stunTimer > 0 || this.dazeTimer > 0);
         const dizzy = stunned || (ko && this.koTimer > this.koDur - 2.5);
         const sleeping = !ko && !stunned && this.sleepTimer > 0;
         // Lage: k.o. am Boden, sonst schwankend (betäubt/eingeschlafen) und beim Rollen leicht gekippt

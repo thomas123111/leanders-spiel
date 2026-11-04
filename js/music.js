@@ -54,6 +54,8 @@ const Music = {
         peacock: 'happy', clown: 'chip', panda: 'chill', unicorn: 'dream', vampire: 'howl', snowman: 'dream',
         candy: 'happy', rat: 'spooky', scorpion: 'epic',
         pudding: 'happy', noodle: 'chip', bee: 'happy', monkey: 'epic',
+        armadillo: 'epic', echobat: 'spooky', hamster: 'happy', bear: 'epic',
+        seahorse: 'chill', mermaid: 'dream', owl: 'spooky', beaver: 'happy',
     },
 
     _ensure() {

@@ -61,6 +61,11 @@ class Player {
         this.sleepTimer = 0;
         this.sleepGuard = 0;
         this.sleepGuardTime = 1.5;
+        // Betäubt (Riesenboxer, Welt 58–65): > 0 = steht mit Sternchen still – kein Laufen, kein Sprung,
+        // kein Angriff, kein Ausweichen. `dazeGuard` = Schonzeit, in der kein neues daze wirkt.
+        this.dazeTimer = 0;
+        this.dazeGuard = 0;
+        this.dazeGuardTime = 1.5;
         // Einschleimen (Welt 51): > 0 = klebt an Gummi fest und läuft nur mit etwa 20 % Tempo (Angriff und
         // Ausweichen bleiben möglich). `slimeGuard` = Schonzeit, in der kein neues slime wirkt.
         this.slimeTimer = 0;
@@ -217,6 +222,16 @@ class Player {
         return true;
     }
 
+    // Betäubern (Riesenboxer): drei Sekunden lang kein Laufen, kein Sprung, kein Angriff, kein Ausweichen,
+    // danach 1,5 s Schonzeit, in der kein neues daze wirkt. Erneutes Boxen vor dem Aufwachen verlängert nur.
+    // Schutz wie bei `sleep`. Eine Weltdatei löst den Zustand mit einer Zeile aus: `player.daze(3)`.
+    daze(seconds = 3) {
+        if (this.dead || this.dodging || this.autoActive || this.crownShieldTimer > 0) return false;
+        if (this.dazeGuard > 0) return false;
+        this.dazeTimer = Math.max(this.dazeTimer, seconds);
+        return true;
+    }
+
     // Einschleimen (Welt 51): der Gummi hält nicht komplett fest, aber Mark läuft nur noch mit etwa
     // 20 % Tempo (Angriff und Ausweichen bleiben möglich). Danach 1,5 s Schonzeit, in der kein neues
     // slime wirkt; erneutes Schleimen verlängert nur. Schutz wie bei `sleep`.
@@ -288,6 +303,15 @@ class Player {
                 this.sleepGuard = this.sleepGuardTime;
             }
         }
+        // Schonzeit nach dem Aufwachen aus der Betäubung ablaufen lassen
+        if (this.dazeGuard > 0) this.dazeGuard = Math.max(0, this.dazeGuard - dt);
+        if (this.dazeTimer > 0) {
+            this.dazeTimer -= dt;
+            if (this.dazeTimer <= 0) {
+                this.dazeTimer = 0;
+                this.dazeGuard = this.dazeGuardTime;
+            }
+        }
         // Schonzeit nach dem Abschleimen ablaufen lassen
         if (this.slimeGuard > 0) this.slimeGuard = Math.max(0, this.slimeGuard - dt);
         if (this.slimeTimer > 0) {
@@ -350,8 +374,8 @@ class Player {
         // Dodge cooldown
         if (this.dodgeCooldown > 0) this.dodgeCooldown -= dt;
 
-        // Betäubt oder eingeschlafen: steht still, kein Angriff, kein Ausweichen
-        if ((this.stunTimer > 0 || this.sleepTimer > 0) && !this.dodging) {
+        // Betäubt, vom Boxhieb benommen oder eingeschlafen: steht still, kein Angriff, kein Ausweichen
+        if ((this.stunTimer > 0 || this.sleepTimer > 0 || this.dazeTimer > 0) && !this.dodging) {
             if (this.stunTimer > 0) this.stunTimer -= dt;
             if (Input.consumeDodge) Input.consumeDodge();
             this.activeWeapon.update(dt);
@@ -477,6 +501,9 @@ class Player {
         if (this.crownShieldTimer > 0) this._drawCrownShield(ctx, P, t);
         if (this.stunTimer > 0 && typeof Juri !== 'undefined' && Juri.dizzyStars) {
             Juri.dizzyStars(ctx, cx, cy - 20, 10, 1.7);
+        }
+        if (this.dazeTimer > 0 && typeof Juri !== 'undefined' && Juri.dizzyStars) {
+            Juri.dizzyStars(ctx, cx, cy - 24, 12, 2.6);
         }
         if (this.poisonTimer > 0) this._drawPoison(ctx, cx, cy, t);
         if (this.sleepTimer > 0 && typeof Juri !== 'undefined' && Juri.zzz) {
