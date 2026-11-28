@@ -24,6 +24,9 @@ const Geschenke = {
     _lid: 0,                   // 0 = Deckel zu, 1 = Deckel ist hochgesprungen
     _deckel: 0,                // Zielwert von _lid (wird beim Aufspringen auf 1 gesetzt)
     _busy: false,
+    _t1: 0,                    // die beiden offenen Timer von _finish (werden beim Neuanfang abgebrochen)
+    _t2: 0,
+    _lauf: 0,                  // Zahl des laufenden Ablaufs: ein abgebrochener Timer zahlt nicht mehr
     _up: false,
     _justUsed: -1,
     _pages: null,
@@ -114,9 +117,11 @@ const Geschenke = {
     },
 
     // Aufgemacht: genau die Belohnung eines verdienten Sterns (Gekaufte zählen mit). Der Aufrufer
-    // zeigt die Belohnungsseiten, das Geschenk selbst ist hier verbraucht.
+    // zeigt die Belohnungsseiten, das Geschenk selbst ist hier verbraucht. Liefert null, wenn gar kein
+    // Geschenk offen ist - ein zweiter (alte Timer!) oder dritter Aufruf zahlt deshalb nie noch einmal.
     _eroeffnen() {
         const s = this._zustand();
+        if (!s.aktiv) return null;
         const res = Game._starReward(s.tier, true);
         s.aktiv = false;
         s.fertig = false;
@@ -127,6 +132,10 @@ const Geschenke = {
     },
 
     _resetRun() {
+        this._lauf++;             // ein alter _finish-Timer gehört zu einem früheren Ablauf und tut nichts mehr
+        clearTimeout(this._t1);
+        clearTimeout(this._t2);
+        this._t1 = this._t2 = 0;
         this._funken = [];
         this._busy = false;
         this._lid = 0;
@@ -248,11 +257,17 @@ const Geschenke = {
     },
 
     // Letzter Versuch: der Deckel mit der Schleife springt hoch, Herzen und Sternchen fliegen,
-    // dann kommen die gewohnten Belohnungsseiten.
+    // dann kommen die gewohnten Belohnungsseiten. Beide Timer gehören zur aktuellen Zahl this._lauf:
+    // wer zwischendurch ein anderes Geschenk anfasst (oeffnen -> _resetRun), bricht sie ab, und ein
+    // nachtraeglicher Timer zahlt garantiert kein zweites Mal.
     _finish(delay) {
         if (this._busy) return;
         this._busy = true;
-        setTimeout(() => {
+        const lauf = this._lauf;
+        clearTimeout(this._t1);
+        clearTimeout(this._t2);
+        this._t1 = setTimeout(() => {
+            if (lauf !== this._lauf) return;
             this._deckel = 1;
             this._funkenregen(30, ['#ff3d5a', '#ff8ac0', '#ffd23f', '#ffffff'], 1.3, true);
             Sound.enemyDeath();
@@ -260,9 +275,18 @@ const Geschenke = {
             const m = UI.screens.geschenk.querySelector('.msg');
             if (m) m.innerHTML = '&nbsp;';
         }, delay || 0);
-        setTimeout(() => {
+        this._t2 = setTimeout(() => {
+            this._t2 = 0;
+            if (lauf !== this._lauf) return;
             const res = this._eroeffnen();
             this._busy = false;
+            if (!res) {
+                // Ist schon aufgemacht (sollte nicht vorkommen): zurück statt auf der leeren Seite stehen
+                const back = this._return;
+                this._return = null;
+                if (typeof back === 'function') back(); else UI.renderShop();
+                return;
+            }
             this._tier = res.tier;
             this._pages = UI._rewardPages(res);
             this._page = 0;
