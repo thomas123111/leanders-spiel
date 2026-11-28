@@ -56,6 +56,8 @@ const Music = {
         pudding: 'happy', noodle: 'chip', bee: 'happy', monkey: 'epic',
         armadillo: 'epic', echobat: 'spooky', hamster: 'happy', bear: 'epic',
         seahorse: 'chill', mermaid: 'dream', owl: 'spooky', beaver: 'happy',
+        // Advents-Welten 66-69 (nur ueber den Advents-Knopf erreichbar)
+        gingerbread: 'happy', glitterforest: 'dream', elfworkshop: 'chip', northpole: 'heaven',
     },
 
     _ensure() {

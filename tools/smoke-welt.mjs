@@ -127,7 +127,9 @@ vm.runInContext(`
     Game.maxWorldUnlocked = LAST_WORLD;
 `, ctx);
 
-const all = vm.runInContext('LAST_WORLD', ctx);
+// Geprueft werden alle Welten bis ALLE_WELTEN (69) – also auch die vier Advents-Welten, die auf der
+// Weltkarte nicht erscheinen und deren letzte mit Ende WIN endet.
+const all = vm.runInContext('ALLE_WELTEN', ctx);
 const wanted = process.argv.slice(2).map(Number).filter(n => n >= 1 && n <= all);
 const worlds = wanted.length ? wanted : Array.from({ length: all }, (_, i) => i + 1);
 let failed = 0;
@@ -285,9 +287,11 @@ const z = vm.runInContext(`(function () {
             58: 'unlockedArmadilloRoll', 59: 'unlockedSonicBall', 60: 'unlockedHamsterSprint',
             61: 'unlockedBearStrength', 62: 'unlockedWaterJet', 63: 'unlockedBubbleBall',
             64: 'unlockedFeatherWhirl', 65: 'unlockedWoodShield',
+            66: 'unlockedBaubleThrower', 67: 'unlockedFirBeater',
+            68: 'unlockedConfettiHammer', 69: 'unlockedLightChainTail',
         };
         // Der Lauf setzt das freigeschaltete Maximum vorab hoch, deshalb kommt die Weltenliste von außen here.
-        const gespielt = [45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65]
+        const gespielt = [45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
             .filter(w => (${JSON.stringify(worlds)}).includes(w));
         r.merker = gespielt.map(w => feld[w] + '=' + Game[feld[w]]).join(' ');
         r.merkerOk = gespielt.every(w => Game[feld[w]] === true);

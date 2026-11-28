@@ -68,10 +68,26 @@ const WORLDS = [
     { name: 'Perlenpalast', theme: 'mermaid', accent: '#7fb6ff', emoji: '🧜', boss: 'Meereskönigin Perla' },
     { name: 'Eulenturm', theme: 'owl', accent: '#ffd98a', emoji: '🦉', boss: 'Uhu der Weise' },
     { name: 'Biberdamm', theme: 'beaver', accent: '#d8913a', emoji: '🦫', boss: 'Biber-Ingenieur' },
+    // ── Advents-Welten (advent: true) ──
+    // Sonderwelten des Advents-Knopfs: nicht auf der Weltkarte, kein Freischalten, sie gelten nicht
+    // als neue Welt. Alles, was „letzte Welt“ meint, bleibt bei 65 (LAST_WORLD).
+    { name: 'Lebkuchendorf', theme: 'gingerbread', accent: '#ff8a4a', emoji: '🍪', boss: 'Krümelkönig', advent: true },
+    { name: 'Glitzerwald', theme: 'glitterforest', accent: '#7fe0c8', emoji: '🌲', boss: 'Oberstern-Tanne', advent: true },
+    { name: 'Wichtelwerkstatt', theme: 'elfworkshop', accent: '#ff5a5a', emoji: '🧝', boss: 'Oberwichtel Grummel', advent: true },
+    { name: 'Nordpol-Dorf', theme: 'northpole', accent: '#9fd8ff', emoji: '🎅', boss: 'Schlittenkönig Frost', advent: true },
 ];
 
-const LAST_WORLD = WORLDS.length - 1;
+// Letzte NORMALE Welt (65): die Advents-Welten dahinten zählen nicht als letzte Welt, deshalb wird
+// hier nicht die Länge des Verzeichnisses genommen, sondern die letzte Welt ohne advent-Merkmal.
+const LAST_WORLD = WORLDS.reduce((letzte, w, i) => (w.advent ? letzte : i), 0);
+// Höchste Weltennummer überhaupt (69) – für alles, das jede Welt meint, auch die Advents-Welten.
+const ALLE_WELTEN = WORLDS.length - 1;
+
+function istAdventWelt(n) {
+    const w = WORLDS[n | 0];
+    return !!w && w.advent === true;
+}
 
 function worldInfo(n) {
-    return WORLDS[clamp(n | 0, 0, LAST_WORLD)];
+    return WORLDS[clamp(n | 0, 0, ALLE_WELTEN)];
 }

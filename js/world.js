@@ -886,6 +886,51 @@ const WORLD_THEMES = {
         petals: ['#ffffff', '#ffe14a', '#ff9ad0', '#ff8c4a'],
         sk: 'bloom', win: 'crate', glow: '#ffd88a',
     },
+    // ── Die vier Advents-Welten (66 bis 69, Geruest) ──
+    // Welt 66: Lebkuchendorf – heller Teigboden mit Zuckerguss-Schnee, Wände aus Lebkuchenhäusern
+    // mit Zuckerguss-Dach, Gummidrops als Büsche, Zuckerstangen-Farben und Streusel am Boden.
+    gingerbread: {
+        void: '#2a1408', vignette: 0.24, shade: '#3a1e0e', fs: 'snow', floor: ['#e8c49a', '#dfb88c'],
+        ws: 'bricks', wall: '#a9682f', wallF: '#6f3f18', accent: '#ff8a4a', tints: ['#f6e2c0', '#e8cd9e', '#ffe6ee', '#f2d8b0'],
+        deep: 0.32, deepCol: '#4a2410', arena: '#ffe3c0',
+        bush: ['#e8547a', '#ff8a5a', '#7fdc6a'], bx: 'glow', bxc: ['#ffffff', '#ffd23f', '#7fe0ff', '#ff5a6e'],
+        water: 'goo', wc: ['#f2e6da', '#ffffff', '#d8ecff'], bone: '#f6e8d0', pad: '#ff6a7a',
+        deco: [['sparkle', 2.4], ['snowmound', 1.6], ['ball', 1.2], ['gem', 1], ['cone', 1], ['star', 0.8]], rate: 0.3,
+        flowers: ['#ffffff', '#ff5a6e', '#7fdc6a', '#ffd23f'], sk: 'balls', win: 'redglass', glow: '#ffd8a8',
+    },
+    // Welt 67: Glitzerwald – verschneiter Wald, dunkle Tannen als Wände, Lichter und Kristalle am
+    // Boden, Geschenke als Hindernisse, breite Eis-Pfade (Boss-Raum: runde Lichtung).
+    glitterforest: {
+        void: '#06121c', vignette: 0.34, shade: '#0c2032', fs: 'snow', floor: ['#cfe4ea', '#c2d8e2'],
+        ws: 'darktree', wall: '#2f6a4a', wallF: '#14402c', accent: '#7fe0c8', tints: ['#dceff2', '#cbe2ea', '#e8f6ff', '#bcd6e2'],
+        deep: 0.4, deepCol: '#1a4a6a', arena: '#dff2ea', floes: true,
+        bush: ['#1d5a3c', '#2f8a58', '#e8f6ff'], bx: 'snow',
+        water: 'water', wc: ['#1f6a9a', '#5fb6d8', '#e6f8ff'], bone: '#eef6ff', pad: '#7fe0c8',
+        deco: [['sparkle', 3], ['cone', 1.8], ['frost', 1.2], ['crystal', 1], ['paper', 0.9], ['snowmound', 1], ['star', 0.7]], rate: 0.3,
+        petals: ['#ffffff', '#7fe0c8', '#ffd88a', '#9fd8ff'], sk: 'snowballs', win: 'wisp', glow: '#bff0e0',
+    },
+    // Welt 68: Wichtelwerkstatt – Holzdielen, Wände wie Werkbänke, warmes Licht, Spielzeug
+    // (Bälle, Federn, Zahnräder) und Geschenkpapier-Berge am Boden.
+    elfworkshop: {
+        void: '#20100a', vignette: 0.26, shade: '#2c170d', fs: 'tatami', floor: ['#b9834e', '#ad7846'],
+        ws: 'bricks', wall: '#8a5a34', wallF: '#4f2f18', accent: '#ff5a5a', tints: ['#c9955e', '#b9834e', '#d8a970', '#a5713f'],
+        deep: 0.3, deepCol: '#3a1e10', arena: '#ffcf9a',
+        bush: ['#c8323a', '#e05a4a', '#3f9a5a'], bx: 'glow', bxc: ['#ffd23f', '#ffffff', '#ff5a6e', '#6fd6ff'],
+        water: 'goo', wc: ['#c8a06a', '#e0c090', '#fff2d8'], bone: '#f6e8d0', pad: '#ff5a5a',
+        deco: [['gear', 1.4], ['spring', 1.2], ['paper', 1.6], ['ball', 1.2], ['book', 0.9], ['pencil', 0.8], ['coin', 0.8]], rate: 0.3,
+        flowers: ['#ff5a6e', '#ffd23f', '#6fd6ff', '#7fdc6a'], sk: 'balls', win: 'flood', glow: '#ffcf8a',
+    },
+    // Welt 69: Nordpol-Dorf – verschneites Dorf, backsteingefarbene Holzhäuser mit leuchtenden
+    // Fenstern, Geschenkberge, Tannen und zugefrorene Flächen (Boss-Raum: runde Schneearena).
+    northpole: {
+        void: '#050f22', vignette: 0.36, shade: '#0a1a34', fs: 'snow', floor: ['#dbe9f4', '#cfe0ee'],
+        ws: 'bricks', wall: '#9a4a3a', wallF: '#5a2418', accent: '#9fd8ff', tints: ['#e6f2fa', '#d8e9f4', '#eff7ff', '#c8dcea'],
+        deep: 0.44, deepCol: '#123a6a', arena: '#cfe8ff', floes: true,
+        bush: ['#1d5a3c', '#2f8a58', '#e8f6ff'], bx: 'snow',
+        water: 'water', wc: ['#1f5a9a', '#4f9ad8', '#e0f4ff'], bone: '#eef6ff', pad: '#9fd8ff',
+        deco: [['snowmound', 2], ['sparkle', 2.4], ['paper', 1.2], ['cone', 1.2], ['frost', 1], ['star', 0.9]], rate: 0.32,
+        petals: ['#ffffff', '#9fd8ff', '#7fe0c8', '#ffd23f'], sk: 'snowballs', win: 'stonelantern', glow: '#cfe8ff',
+    },
 };
 
 // Welt 24: Die drei Elemente des Drachenvaters (und Gold dazwischen) liegen als Zonen über der Karte:
@@ -6581,3 +6626,10 @@ const WORLD62_LEVEL = createLateLevel(70, 64, 25, 6262, 7, 5, 4, 2);
 const WORLD63_LEVEL = createLateLevel(70, 62, 25, 6363, 6, 4, 5, 2);
 const WORLD64_LEVEL = createLateLevel(68, 60, 24, 6464, 3, 4, 5, 2);
 const WORLD65_LEVEL = createLateLevel(72, 64, 25, 6565, 8, 5, 4, 2);
+// Welten 66-69 (Advent-Geruest): Karten wie bei 58-65. Welt 66 hat extra viele Sprungpads (die
+// Huegel des Dorfes), Welt 67 viel Wasser (die Eis-Pfade), Welt 68 viele Hecken (die Spielzeugberge),
+// Welt 69 die meisten Wasserflaechen (die zugefrorenen Schlittenspuren).
+const WORLD66_LEVEL = createLateLevel(72, 62, 24, 6666, 3, 5, 4, 3);
+const WORLD67_LEVEL = createLateLevel(70, 64, 24, 6767, 7, 5, 4, 2);
+const WORLD68_LEVEL = createLateLevel(70, 62, 25, 6868, 3, 7, 4, 2);
+const WORLD69_LEVEL = createLateLevel(72, 64, 25, 6969, 8, 4, 4, 2);

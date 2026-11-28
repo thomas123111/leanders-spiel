@@ -19,7 +19,8 @@ const LEVELS = [TUTORIAL_LEVEL, WORLD1_LEVEL, WORLD2_LEVEL, WORLD3_LEVEL, WORLD4
     WORLD51_LEVEL, WORLD52_LEVEL, WORLD53_LEVEL,
     WORLD54_LEVEL, WORLD55_LEVEL, WORLD56_LEVEL, WORLD57_LEVEL,
     WORLD58_LEVEL, WORLD59_LEVEL, WORLD60_LEVEL, WORLD61_LEVEL,
-    WORLD62_LEVEL, WORLD63_LEVEL, WORLD64_LEVEL, WORLD65_LEVEL];
+    WORLD62_LEVEL, WORLD63_LEVEL, WORLD64_LEVEL, WORLD65_LEVEL,
+    WORLD66_LEVEL, WORLD67_LEVEL, WORLD68_LEVEL, WORLD69_LEVEL];
 
 // Alles schwerer (Thomas und Leander, 20.10.2026: „das ist alles noch sehr einfach und langsam“).
 // Die Werte stehen zentral hier und in der Gegner-Grundklasse js/entities.js, nicht in den Welt-Dateien.
@@ -532,7 +533,9 @@ const Game = {
         try {
             const data = JSON.parse(localStorage.getItem(SAVE_KEY));
             if (data) {
-                this.currentWorld = clamp(typeof data.world === 'number' ? data.world : 1, 0, LAST_WORLD);
+                // currentWorld darf eine Advents-Welt (66 bis 69) sein, das Maximum der normalen
+                // Weltkette bleibt LAST_WORLD (65) – Advents-Welten schalten nie etwas frei
+                this.currentWorld = clamp(typeof data.world === 'number' ? data.world : 1, 0, ALLE_WELTEN);
                 const maxWorld = typeof data.maxWorld === 'number'
                     ? data.maxWorld
                     : (typeof data.world === 'number' ? data.world : 1);
@@ -554,7 +557,8 @@ const Game = {
                 // (früher endete das Spiel mit Welt 21, dann blieb maxWorld bei 21 stehen)
                 for (const k in this.worldRewardClaims) {
                     const n = parseInt(String(k).slice(1), 10);
-                    if (this.worldRewardClaims[k] && n >= 1) {
+                    // Advents-Welten zahlen eine Belohnung, schalten aber keine Welt frei
+                    if (this.worldRewardClaims[k] && n >= 1 && !istAdventWelt(n)) {
                         this.maxWorldUnlocked = Math.max(this.maxWorldUnlocked, Math.min(LAST_WORLD, n + 1));
                     }
                 }
@@ -721,6 +725,11 @@ const Game = {
             63: { label: 'BLUBBERBALL', coins: 0, jewels: 0, item: 'unlockedBubbleBall' },
             64: { label: 'FEDER-WIRBEL', coins: 0, jewels: 0, item: 'unlockedFeatherWhirl' },
             65: { label: 'HOLZSCHILD', coins: 0, jewels: 0, item: 'unlockedWoodShield' },
+            // Welten 66-69 (Advent): das Advents-Upgrade der Welt, nicht kaufbar, behält man für immer
+            66: { label: 'WEIHNACHTSKUGEL-WERFER', coins: 0, jewels: 0, item: 'unlockedBaubleThrower' },
+            67: { label: 'TANNENBAUM-SCHLÄGER', coins: 0, jewels: 0, item: 'unlockedFirBeater' },
+            68: { label: 'KONFETTI-HAMMER', coins: 0, jewels: 0, item: 'unlockedConfettiHammer' },
+            69: { label: 'LICHTERKETTEN-SCHWANZ', coins: 0, jewels: 0, item: 'unlockedLightChainTail' },
         };
     },
 
@@ -959,7 +968,9 @@ const Game = {
 
     // ── Welt starten ──
     startWorld(worldNum) {
-        worldNum = clamp(worldNum | 0, 0, LAST_WORLD);
+        // bis ALLE_WELTEN: die Advents-Welten 66 bis 69 startet nur der Advents-Knopf, deshalb steht
+        // LAST_WORLD (65) hier nicht als Obergrenze
+        worldNum = clamp(worldNum | 0, 0, ALLE_WELTEN);
         // Ein Extra-Modus gehört nur zu der Welt, die er selbst gestartet hat (js/modes.js)
         if (typeof Modes !== 'undefined' && !Modes.keepNextWorldStart) this.clearMode();
         Sound.resume();
@@ -1320,6 +1331,11 @@ const Game = {
             case 63: add(Mermaid, 21); keyCarrier(Mermaid); chests(10); break;
             case 64: add(Owl, 22); keyCarrier(Owl); chests(10); break;
             case 65: add(Beaver, 22); keyCarrier(Beaver); chests(11); break;
+            // Advents-Welten 66-69 (Figuren noch Platzhalter aus dem Geruest)
+            case 66: add(GingerbreadMan, 22); keyCarrier(GingerbreadMan); chests(10); break;
+            case 67: add(GlitterTree, 22); keyCarrier(GlitterTree); chests(10); break;
+            case 68: add(Wichtel, 23); keyCarrier(Wichtel); chests(10); break;
+            case 69: add(NastySanta, 22); keyCarrier(NastySanta); chests(11); break;
         }
         this._applyDifficulty(worldNum, diff);
     },
@@ -1489,6 +1505,7 @@ const Game = {
             54: BossGiantPudding, 55: BossGiantNoodle, 56: BossBeeQueen, 57: BossGiantMonkey,
             58: BossGiantArmadillo, 59: BossBatMother, 60: BossGiantHamster, 61: BossGrizzly,
             62: BossSeaDragon, 63: BossMermaidQueen, 64: BossGreatOwl, 65: BossBeaverEngineer,
+            66: BossCrumbKing, 67: BossTopStarTree, 68: BossHeadWichtel, 69: BossSledKingFrost,
         };
         // Welt 11/12 bekommen eigene Boss-Varianten (Pixel-Roboter, Sternen-Ritter), falls vorhanden
         if (typeof BossPixelRobot !== 'undefined') bosses[11] = BossPixelRobot;
@@ -1559,6 +1576,11 @@ const Game = {
             63: ['unlockedBubbleBall', 'Blubberball! 🫧'],
             64: ['unlockedFeatherWhirl', 'Feder-Wirbel! 🪶'],
             65: ['unlockedWoodShield', 'Holzschild! 🛡️'],
+            // Welten 66-69 (Advent): Merker und Text, die Wirkung bauen die Advents-Upgrades
+            66: ['unlockedBaubleThrower', 'Weihnachtskugel-Werfer! 🎄'],
+            67: ['unlockedFirBeater', 'Tannenbaum-Schläger! 🌲'],
+            68: ['unlockedConfettiHammer', 'Konfetti-Hammer! 🎉'],
+            69: ['unlockedLightChainTail', 'Lichterketten-Schwanz! 💡'],
         };
         const u = unlocks[this.currentWorld];
         this.lastUnlockText = '';
@@ -1586,7 +1608,10 @@ const Game = {
         FX.confetti(this.player.x + this.player.w / 2, this.player.y, 60);
         // Kurz den Sieg genießen, dann Ergebnis zeigen
         this._resultDelay = 1.2;
-        this._resultState = this.currentWorld >= LAST_WORLD ? 'WIN' : 'WORLD_CLEAR';
+        // Nach der letzten normalen Welt (65) endet das Spiel wie bisher. Eine Advents-Welt endet nicht
+        // als Sieg des ganzen Spiels - nur die letzte von ihnen (69) zeigt Ende WIN.
+        const letzte = istAdventWelt(this.currentWorld) ? ALLE_WELTEN : LAST_WORLD;
+        this._resultState = this.currentWorld >= letzte ? 'WIN' : 'WORLD_CLEAR';
     },
 
     // Kurze Erklärung zur neuen Fähigkeit, passend zum Eingabegerät
