@@ -164,6 +164,10 @@ const Game = {
     unlockedBubbleBall: false,
     unlockedFeatherWhirl: false,
     unlockedWoodShield: false,
+    unlockedBaubleThrower: false,
+    unlockedFirBeater: false,
+    unlockedConfettiHammer: false,
+    unlockedLightChainTail: false,
     maxWorldUnlocked: 1,
     trainingCompleted: false,
     coins: 0,
@@ -519,6 +523,10 @@ const Game = {
                 bubbleBall: this.unlockedBubbleBall,
                 featherWhirl: this.unlockedFeatherWhirl,
                 woodShield: this.unlockedWoodShield,
+                baubleThrower: this.unlockedBaubleThrower,
+                firBeater: this.unlockedFirBeater,
+                confettiHammer: this.unlockedConfettiHammer,
+                lightChainTail: this.unlockedLightChainTail,
                 modeRecords: this.modeRecords,
                 upgrades: this.activeUpgrades,
                 boughtUps: this.boughtUpgrades,
@@ -599,6 +607,13 @@ const Game = {
                 this.unlockedBubbleBall = !!data.bubbleBall;
                 this.unlockedFeatherWhirl = !!data.featherWhirl;
                 this.unlockedWoodShield = !!data.woodShield;
+                // Die vier Advents-Belohnungen (Welten 66 bis 69) gelten fuer immer. Ein Stand, der den Sieg
+                // schon verbucht hat, bekommt das Extra auch dann zurueck, wenn der Merker selbst noch nicht
+                // gespeichert war (Spielstaende von vor dieser Speicherung).
+                this.unlockedBaubleThrower = !!data.baubleThrower || !!this.worldRewardClaims.w66;
+                this.unlockedFirBeater = !!data.firBeater || !!this.worldRewardClaims.w67;
+                this.unlockedConfettiHammer = !!data.confettiHammer || !!this.worldRewardClaims.w68;
+                this.unlockedLightChainTail = !!data.lightChainTail || !!this.worldRewardClaims.w69;
                 // Rekorde der Extra-Modi: nur echte Zahlen, alte Spielstaende haben gar keine
                 this.modeRecords = {};
                 if (data.modeRecords && typeof data.modeRecords === 'object') {

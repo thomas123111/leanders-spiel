@@ -122,7 +122,7 @@ vm.runInContext(`
     Game.resize = function () {};
     Game.viewW = 760; Game.viewH = 360; Game.renderScale = 1; Game.hudScale = 1; Game.hudW = 760; Game.hudH = 360;
     Game.safe = { t: 0, r: 0, b: 0, l: 0 };
-    Game.save = function () {};
+    Game.roteSave = Game.save; Game.save = function () {};
     Game.loadSettings(); Game.loadSave(); Progress.load();
     Game.maxWorldUnlocked = LAST_WORLD;
 `, ctx);
@@ -522,5 +522,46 @@ if (z.fehl) {
          + `Schutz durch Krone ${z.betaeubtKrone} und Auto ${z.betaeubtAuto}; `
          + `Freunde betäubt ${z.freundeBetaeubt}/${z.freundeBetaeubtWeg}, Schonzeit ${z.freundeBetaeubtSchon}, danach wieder ${z.freundeBetaeubtFrisch}`);
 }
+// ── Advents-Belohnungen im Spielstand: eigene Probe ganz am Schluss ──
+// Ein Sieg in 66 bis 69 gilt fuer immer: der Merker muss in der Spielstand-Datei stehen, er muss das
+// Neuladen ueberstehen, und ein Stand von VOR dieser Speicherung (Belohnung verbucht, Merker fehlt)
+// muss beim Laden von allein geheilt werden. Welten, die in diesem Lauf nicht gespielt wurden, muessen
+// zu bleiben wie sie sind - sonst wuerde die Reparatur gleich alles freisprechen.
+const adventFeld = {
+    66: ['baubleThrower', 'unlockedBaubleThrower'], 67: ['firBeater', 'unlockedFirBeater'],
+    68: ['confettiHammer', 'unlockedConfettiHammer'], 69: ['lightChainTail', 'unlockedLightChainTail'],
+};
+const adventErwartet = [66, 67, 68, 69].filter(w => worlds.includes(w));
+if (adventErwartet.length) {
+    const sp = vm.runInContext(`(function () {
+        const erwartet = ${JSON.stringify(adventErwartet)};
+        const feld = ${JSON.stringify(adventFeld)};
+        const nicht = Object.keys(feld).map(Number).filter(w => !erwartet.includes(w));
+        const r = {};
+        Game.save = Game.roteSave; Game.save(); Game.save = function () {};
+        const stand = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+        r.imStand = erwartet.map(w => feld[w][0] + '=' + (stand[feld[w][0]] === true)).join(' ');
+        r.belohnungVerbucht = erwartet.every(w => stand.worldRewards && stand.worldRewards['w' + w] === true);
+        erwartet.concat(nicht).forEach(w => { Game[feld[w][1]] = false; });
+        Game.loadSave();
+        r.wiederDa = erwartet.every(w => Game[feld[w][1]] === true);
+        r.fremdeZu = nicht.some(w => Game[feld[w][1]] === true);
+        // Spielstand von VOR der Speicherung: die Merker fehlen in der Datei, die Belohnung ist verbucht
+        const alt = JSON.parse(localStorage.getItem(SAVE_KEY));
+        Object.keys(feld).forEach(k => { delete alt[feld[k][0]]; });
+        localStorage.setItem(SAVE_KEY, JSON.stringify(alt));
+        Object.keys(feld).forEach(k => { Game[feld[k][1]] = false; });
+        Game.loadSave();
+        r.ausBelohnungGeheilt = erwartet.every(w => Game[feld[w][1]] === true) && !nicht.some(w => Game[feld[w][1]] === true);
+        return r;
+    })()`, ctx);
+    const spOk = sp.imStand.split(' ').every(t => t.endsWith('=true')) && sp.belohnungVerbucht
+        && sp.wiederDa && !sp.fremdeZu && sp.ausBelohnungGeheilt;
+    if (!spOk) failed++;
+    console.log(`${spOk ? 'OK  ' : 'FEHLER'} Spielstand: Advents-Merker ${sp.imStand || 'keine'} in der Datei, `
+        + `Belohnung verbucht ${sp.belohnungVerbucht}, nach Neuladen wieder da ${sp.wiederDa}, `
+        + `nie gespielte blieben zu ${!sp.fremdeZu}, ohne Merker aus der Belohnung geheilt ${sp.ausBelohnungGeheilt}`);
+}
+
 console.log(failed ? `${failed} von ${worlds.length} Welten mit Fehlern` : `Alle ${worlds.length} Welten in Ordnung`);
 process.exitCode = failed ? 1 : 0;
