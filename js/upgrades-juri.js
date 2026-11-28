@@ -2022,3 +2022,67 @@ registerUpgrade({
         },
     });
 })();
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── juri28 Konfetti-Hammer (Advents-Welt 68, Belohnung fuer den ersten Sieg) ──
+// Jeder Hammerschlag laesst eine Konfetti-Wolke platzen, die die Gegner rundherum trifft.
+// Kein neuer Zustand: dieselbe Regel wie beim Flächenschaden anderer Extras (js/upgrades.js).
+// ══════════════════════════════════════════════════════════════════════════
+(function () {
+    const KONFETTI = {
+        reichweite: 74,      // Radius der Wolke
+        schaden: 1,          // 1/4 Herz je Gegner in der Wolke
+        farben: ['#ff4d5a', '#ffd23f', '#4fd8c0', '#b07aff', '#ff8a4a', '#ffffff'],
+    };
+
+    // Kleines Symbol über Juri: welches Extra gerade an ist
+    function abzeichen(ctx, figur, emoji, farbe) {
+        if (!ctx || !Game.camera || !figur) return;
+        const p = Game.camera.worldToScreen(figur.x, figur.y);
+        const x = p.x + figur.w / 2, y = p.y - 24;
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        Art.body(ctx, x, y, 8, 8, 'rgba(16,10,34,0.78)', { outline: farbe, lineWidth: 1.4 });
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '9px "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, x, y + 0.5);
+        ctx.restore();
+    }
+
+    registerUpgrade({
+        id: 'juri28', figur: 'juri', name: 'Konfetti-Hammer', emoji: '🎉', welt: 68,
+        text: 'Juris Hammerschlag lässt eine Konfetti-Wolke platzen – sie trifft jeden Gegner rundherum.',
+        where: 'Welt 68 schaffen',
+        istFrei: g => !!g.unlockedConfettiHammer,
+        apply(c) {
+            const juri = c.juri;
+            if (!juri) return;
+            let wolke = 0;   // Sekunden, die die letzte Wolke noch leuchtet
+
+            juri.hooks.onHit.push(tg => {
+                const x = tg.centerX(), y = tg.centerY();
+                wolke = 0.4;
+                if (typeof FX !== 'undefined') {
+                    FX.burst(x, y, KONFETTI.farben, 20, 175, 0.85, { kind: 'confetti', gravity: 90, size: 3 });
+                    FX.ring(x, y, '#ffd23f', KONFETTI.reichweite, 0.32, 2.6);
+                    FX.text(x, y - 22, 'Konfetti!', '#ffd23f', 11, { life: 0.9 });
+                }
+                if (typeof Sound !== 'undefined') Sound.hit();
+                // areaDamage traegt den Schaden ab und zaehlt die getroffenen Gegner
+                c.game._juri28getroffen = areaDamage(x, y, KONFETTI.reichweite, KONFETTI.schaden, tg);
+            });
+
+            c.game.roundHooks.onUpdate.push(dt => { if (wolke > 0) wolke -= dt; });
+            c.game.roundHooks.onDrawWorld.push((ctx, camera) => {
+                if (wolke <= 0) return;
+                const p = camera.worldToScreen(juri.centerX(), juri.centerY());
+                Art.ring(ctx, p.x, p.y, KONFETTI.reichweite * (1 - wolke / 0.4) * 0.6 + 22, '#ffd23f', 2, 0.35 + wolke);
+            });
+            juri.hooks.onDraw.push(ctx => abzeichen(ctx, juri, '🎉', '#ffd23f'));
+
+            c.game._juri28 = { reichweite: KONFETTI.reichweite, schaden: KONFETTI.schaden };
+        },
+    });
+})();

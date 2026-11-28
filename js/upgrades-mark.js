@@ -2006,3 +2006,90 @@ MarkExtras.herz = herz;
         },
     });
 })();
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── mark28 Weihnachtskugel-Werfer (Advents-Welt 66, Belohnung fuer den ersten Sieg) ──
+// Marks Bälle sind Weihnachtskugeln (Glashaengelpet mit goldener Kappe). Trifft eine, zerplatzt sie
+// in Glitzersplitter, die die Gegner daneben treffen. Keine neuen Zustände - nur ein kurzer Schlag
+// auf die Nachbarn, genau wie beim Konfetti-Hammer der Advents-Welt 68.
+// ══════════════════════════════════════════════════════════════════════════
+(function () {
+    const KUGEL = {
+        reichweite: 62,      // so weit fliegen die Glitzersplitter
+        schaden: 1,          // 1/4 Herz je Nachbarn
+        maxNachbarn: 4,      // höchstens vier Gegner auf einmal
+        farben: ['#ff4d5a', '#ffd23f', '#4fd8c0', '#b07aff', '#ff8a4a'],
+    };
+
+    registerUpgrade({
+        id: 'mark28', figur: 'mark', name: 'Weihnachtskugel-Werfer', emoji: '🎄', welt: 66,
+        text: 'Marks Bälle sind glänzende Weihnachtskugeln. Trifft eine, zerplatzt sie in Glitzersplitter, die die Gegner daneben treffen.',
+        where: 'Welt 66 schaffen',
+        istFrei: g => !!g.unlockedBaubleThrower,
+        apply(c) {
+            let zaehler = 0;
+
+            // Jeder frische Ball wird zur Kugel: eigene Zeichnung (Kappe, Oese, Glanz).
+            // Der Werfer macht Zerleger-Wuerfe - die echten Bälle entstehen spaeter in
+            // js/weapons.js und laufen nicht durch onThrow, deshalb frischeBaelle().
+            c.game.roundHooks.onUpdate.push(() => {
+                for (const p of MarkExtras.frischeBaelle('_kugel')) {
+                    p._kugelfarbe = KUGEL.farben[(zaehler++) % KUGEL.farben.length];
+                    p.draw = function (ctx, camera) {
+                        const pos = camera.worldToScreen(this.x, this.y);
+                        const r = (this.radius || 5) + 1.6;
+                        const farbe = this._kugelfarbe || KUGEL.farben[0];
+                        Art.glow(ctx, pos.x, pos.y, r * 2.4, farbe, 0.45);
+                        Art.body(ctx, pos.x, pos.y, r, r, farbe, { glossy: true, lineWidth: 1.2 });
+                        // goldene Kappe mit Oese oben (die Haengelschlaufe einer Kugel)
+                        ctx.save();
+                        ctx.fillStyle = '#e8b23a';
+                        ctx.strokeStyle = '#8a5a1a';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.rect(pos.x - r * 0.32, pos.y - r - 2.6, r * 0.64, 2.8);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(pos.x, pos.y - r - 3.6, r * 0.26, 0, TAU);
+                        ctx.stroke();
+                        // Zickzack-Baendchen um die Kugel
+                        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+                        ctx.lineWidth = 1.1;
+                        ctx.beginPath();
+                        for (let i = 0; i <= 6; i++) {
+                            const wx = pos.x - r * 0.8 + (i / 6) * r * 1.6;
+                            const wy = pos.y + (i % 2 ? -2.2 : 2.2);
+                            if (i) ctx.lineTo(wx, wy); else ctx.moveTo(wx, wy);
+                        }
+                        ctx.stroke();
+                        ctx.restore();
+                        Art.shine(ctx, pos.x - r * 0.4, pos.y - r * 0.42, r * 0.34, r * 0.2, -0.6, 0.75);
+                    };
+                }
+            });
+
+            // Treffer: die Kugel platzt, die Splitter treffen die Gegner daneben
+            c.player.hooks.onProjectileHit.push((e, p) => {
+                if (!MarkExtras.marksBall(p)) return;
+                const x = e.centerX(), y = e.centerY();
+                if (typeof FX !== 'undefined') {
+                    FX.burst(x, y, [p._kugelfarbe || '#ff4d5a', '#ffd23f', '#ffffff', '#9fe6ff'], 14, 155, 0.6, { kind: 'spark' });
+                    FX.ring(x, y, '#ffd23f', KUGEL.reichweite, 0.3, 2.4);
+                    FX.text(x, y - 20, 'Glitzer!', '#ffd23f', 11, { life: 0.9 });
+                }
+                let treffer = 0;
+                for (const n of MarkExtras.naechsteGegner(x, y, KUGEL.reichweite, e, KUGEL.maxNachbarn)) {
+                    n.takeDamage(KUGEL.schaden, MarkExtras.winkelVon(x, y, n), 90);
+                    treffer++;
+                    if (typeof FX !== 'undefined') {
+                        FX.burst(n.centerX(), n.centerY(), ['#ffd23f', '#ffffff'], 5, 95, 0.45, { kind: 'star' });
+                    }
+                }
+                c.game._mark28splitter = treffer;    // fuer die Messung von aussen
+            });
+
+            c.game._mark28 = { reichweite: KUGEL.reichweite, schaden: KUGEL.schaden };
+        },
+    });
+})();

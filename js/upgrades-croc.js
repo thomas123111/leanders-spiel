@@ -1559,3 +1559,118 @@ registerUpgrade({
         k.hooks.onDraw.push(ctx => CrocUp.abzeichen(ctx, k, '💦', '#6fd6ff'));
     },
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── croc28 Lichterketten-Schwanz (Advents-Welt 69, Belohnung fuer den ersten Sieg) ──
+// Der Schwanzschlag zieht eine Lichterkette hinter dem Krokodil her. Beruehrt ein Gegner eine
+// Perle, haelt die Kette ihn kurz fest (Bosse kuerzer - das kaerzt Enemy.freeze in js/entities.js
+// von selbst auf 0,6 s und laesst sie erst nach 4 s wieder los). Kein neuer Zustand.
+// ══════════════════════════════════════════════════════════════════════════
+const KETTE69 = {
+    perlen: 7,          // so viele Lampen haengen an der Kette
+    abstand: 13,        // Abstand der Lampen zueinander
+    halt: 1.2,          // Sekunden, die ein Gegner haengt
+    schon: 2.5,         // so lange kann derselbe Gegner danach nicht wieder festgehalten werden
+    farben: ['#ff4d5a', '#ffd23f', '#4fd8c0', '#b07aff', '#ff8a4a'],
+};
+
+// Sichtbar auf dem Schirm? (Zeichnet nur, was man sieht)
+function kette69Sichtbar(p) {
+    const g = (typeof Game !== 'undefined') ? Game : null;
+    return !!g && p.x > -30 && p.y > -30 && p.x < (g.viewW || 760) + 30 && p.y < (g.viewH || 360) + 30;
+}
+
+registerUpgrade({
+    id: 'croc28', figur: 'croc', name: 'Lichterketten-Schwanz', emoji: '💡', welt: 69,
+    text: 'Der Schwanzschlag zieht eine Lichterkette hinterher – wer eine Lampe berührt, hängt kurz fest (Bosse kürzer).',
+    where: 'Welt 69 schaffen',
+    istFrei: g => !!g.unlockedLightChainTail,
+    apply(c) {
+        const k = c.croc;
+        if (!k) return;
+        let schwung = 0;        // Sekunden, die die Kette gerade nachleuchtet
+        let fest = 0;           // Gegner, die gerade haengen (fuer die Messung)
+
+        // Die Positionen der Lampen: hinter dem Krokodil entlang, mit leichtem Schwung
+        function perlen() {
+            const a = (k.facingAngle !== undefined ? k.facingAngle : (k.faceX > 0 ? 0 : Math.PI)) + Math.PI;
+            const aus = [];
+            for (let i = 0; i < KETTE69.perlen; i++) {
+                const d = 16 + i * KETTE69.abstand;
+                const wob = Math.sin(Art.time * 3.4 - i * 0.7) * 0.16;
+                aus.push({
+                    x: k.centerX() + Math.cos(a + wob) * d,
+                    y: k.centerY() + Math.sin(a + wob) * d * 0.75,
+                    i,
+                });
+            }
+            return aus;
+        }
+
+        k.hooks.onUpdate.push(dt => {
+            if (schwung > 0) schwung -= dt;
+            const perlenJetzt = perlen();
+            fest = 0;
+            for (const e of Game.enemies) {
+                if (e && e._kette69Schon > 0) e._kette69Schon -= dt;
+                if (e && e._kette69 > 0) {
+                    e._kette69 -= dt;
+                    if (e._kette69 <= 0 || e.dead) e._kette69 = 0; else if (!e.dead) fest++;
+                }
+            }
+            if (!CrocUp.handlungsfahig(k)) { c.game._croc28fest = fest; return; }
+            for (const b of perlenJetzt) {
+                for (const e of Game.enemies) {
+                    if (!e || e.dead || e._kette69Schon > 0) continue;
+                    const rand = Math.max(e.w, e.h) / 2 + 7;
+                    if (Math.hypot(e.centerX() - b.x, e.centerY() - b.y) > rand) continue;
+                    if (!e.freeze(KETTE69.halt)) continue;      // Bosse: kaerzt freeze() auf 0,6 s
+                    e._kette69 = e.freezeTimer;                 // die Kette leuchtet genau so lange
+                    e._kette69Schon = KETTE69.schon;
+                    schwung = 0.5;
+                    if (typeof FX !== 'undefined') {
+                        FX.burst(b.x, b.y, ['#ffd23f', '#ffffff', '#ff4d5a'], 9, 110, 0.5, { kind: 'star' });
+                        FX.ring(e.centerX(), e.centerY(), '#ffd23f', rand + 6, 0.3, 2);
+                        FX.text(e.centerX(), e.centerY() - 22, 'Festgehalten!', '#ffd23f', 11, { life: 1 });
+                    }
+                    if (typeof Sound !== 'undefined') Sound.hit();
+                    fest++;
+                }
+            }
+            c.game._croc28fest = fest;                            // fuer die Messung von aussen
+            c.game._croc28perlen = perlenJetzt;
+        });
+
+        c.game.roundHooks.onDrawWorld.push((ctx, camera) => {
+            const perlenJetzt = c.game._croc28perlen || perlen();
+            const p0 = camera.worldToScreen(k.centerX(), k.centerY());
+            // das Kabel von der Schwanzspitze zur ersten Lampe
+            ctx.save();
+            ctx.strokeStyle = 'rgba(40,26,16,0.85)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y - 4);
+            for (const b of perlenJetzt) {
+                const p = camera.worldToScreen(b.x, b.y);
+                ctx.lineTo(p.x, p.y);
+            }
+            ctx.stroke();
+            ctx.restore();
+            for (const b of perlenJetzt) {
+                const p = camera.worldToScreen(b.x, b.y);
+                if (!kette69Sichtbar(p)) continue;
+                const an = (c.game._croc28fest > 0 || schwung > 0) ? 1 : 0.72;
+                const farbe = KETTE69.farben[b.i % KETTE69.farben.length];
+                Art.glow(ctx, p.x, p.y, 13 + Math.sin(Art.time * 5 + b.i) * 2.2, farbe, 0.45 * an);
+                Art.body(ctx, p.x, p.y, 3.4, 3.9, farbe, { glossy: true, lineWidth: 1 });
+                ctx.save();
+                ctx.fillStyle = '#c8c8d4';
+                ctx.fillRect(p.x - 1.5, p.y - 6.2, 3, 2.2);
+                ctx.restore();
+            }
+        });
+
+        k.hooks.onDraw.push(ctx => CrocUp.abzeichen(ctx, k, '💡', '#ffd23f'));
+        c.game._croc28 = { halt: KETTE69.halt, perlen: KETTE69.perlen };
+    },
+});

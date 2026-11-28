@@ -2481,3 +2481,107 @@ registerUpgrade({
         if (Game.roundHooks) Game.roundHooks.onDrawWorld.push((ctx, camera) => { if (schild) schild.draw(ctx, camera); });
     },
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ── panda29 Taennenbaum-Schlaeger (Advents-Welt 67, Belohnung fuer den ersten Sieg) ──
+// Der Panda wirft keine Pflanze mehr, sondern einen kleinen Taennenbaum: er trifft etwas weiter
+// (Suchweite 210 -> 268) und unterwegs fliegen Nadeln und Schnee. Die Wirkung des Wurfs bleibt die
+// gleiche (Gift wie bisher) - nur Aussehen und Weite aendern sich.
+// ══════════════════════════════════════════════════════════════════════════
+const PANDA29_WEITE = 58;   // 210 + 58 = 268 - gut ein Viertel weiter als bisher
+
+registerUpgrade({
+    id: 'panda29', figur: 'panda', name: 'Tannenbaum-Schläger', emoji: '🌲', welt: 67,
+    text: 'Der Panda wirft einen Tannenbaum statt einer Pflanze – der fliegt deutlich weiter, und Nadeln und Schnee fliegen durch die Luft.',
+    where: 'Welt 67 schaffen',
+    istFrei: g => !!g.unlockedFirBeater,
+    apply(c) {
+        const p = c.panda;
+        if (!p) return;
+        const grundReichweite = p.range;
+        p.range = grundReichweite + PANDA29_WEITE;      // der Schlag trifft weiter
+        p._tannenbaum = 1;                              // Merker fuer die Probe
+        if (Game.roundHooks) Game.roundHooks.__tannenbaum = { vorher: grundReichweite, nachher: p.range };
+
+        // Kleines Symbol über dem Panda: welches Extra gerade an ist
+        function abzeichen(ctx) {
+            if (!ctx || !Game.camera) return;
+            const pos = Game.camera.worldToScreen(p.x, p.y);
+            const x = pos.x + p.w / 2, y = pos.y - 24;
+            ctx.save();
+            ctx.globalAlpha = 0.92;
+            Art.body(ctx, x, y, 8, 8, 'rgba(16,10,34,0.78)', { outline: '#7fe0c8', lineWidth: 1.4 });
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '9px "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🌲', x, y + 0.5);
+            ctx.restore();
+        }
+
+        // Jeder neue Wurf des Pandawurfs wird zum Tannenbaum (eigene Zeichnung pro Geschoss)
+        function baeume() {
+            if (!Game.projectiles) return [];
+            const fund = [];
+            for (const pj of Game.projectiles) {
+                if (!pj || pj.dead || !pj.pandaPlant || pj._tanne) continue;
+                pj._tanne = true;
+                Game._panda29wurfe = (Game._panda29wurfe || 0) + 1;   // fuer die Messung von aussen
+                pj.radius = 6;
+                pj.draw = function (ctx, camera) {
+                    const pos = camera.worldToScreen(this.x, this.y);
+                    const sp = Math.hypot(this.vx, this.vy);
+                    const a = sp > 1 ? Math.atan2(this.vy, this.vx) : 0;
+                    Art.glow(ctx, pos.x, pos.y, 15, '#2f8a58', 0.5);
+                    ctx.save();
+                    ctx.translate(pos.x, pos.y);
+                    ctx.rotate(a + Math.PI / 2);           // die Spitze zeigt voraus
+                    const r = 7.6;
+                    // Stamm
+                    ctx.fillStyle = '#7a4a22';
+                    ctx.fillRect(-r * 0.18, r * 0.55, r * 0.36, r * 0.55);
+                    // drei Tannenetagen
+                    for (let i = 0; i < 3; i++) {
+                        const yy = r * 0.6 - i * r * 0.52;
+                        const bw = r * (0.95 - i * 0.24);
+                        Art.shape(ctx, g => {
+                            g.moveTo(0, yy - r * 0.86);
+                            g.lineTo(bw, yy);
+                            g.lineTo(-bw, yy);
+                            g.closePath();
+                        }, { x: -bw, y: yy - r * 0.86, w: bw * 2, h: r * 0.86 }, i % 2 ? '#2f8a58' : '#26744a',
+                            { outline: '#12452c', lineWidth: 1 });
+                        // Schnee auf den Zweigen
+                        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+                        ctx.lineWidth = 1.1;
+                        ctx.beginPath();
+                        ctx.moveTo(-bw * 0.8, yy - r * 0.12);
+                        ctx.lineTo(0, yy - r * 0.5);
+                        ctx.lineTo(bw * 0.8, yy - r * 0.12);
+                        ctx.stroke();
+                    }
+                    // Stern obenauf
+                    ctx.fillStyle = '#ffd23f';
+                    ctx.beginPath();
+                    ctx.arc(0, -r * 1.05, 1.9, 0, TAU);
+                    ctx.fill();
+                    ctx.restore();
+                };
+                fund.push(pj);
+            }
+            return fund;
+        }
+
+        c.game.roundHooks.onUpdate.push(() => {
+            baeume();
+            // Nadeln und Schnee, die dem Baum hinterherfliegen
+            if (typeof FX === 'undefined' || !Game.projectiles) return;
+            for (const pj of Game.projectiles) {
+                if (!pj || pj.dead || !pj._tanne) continue;
+                if (Math.random() < 0.5) FX.burst(pj.x, pj.y, ['#ffffff', '#dff2ff'], 1, 26, 0.55, { kind: 'smoke', size: 3 });
+                if (Math.random() < 0.35) FX.burst(pj.x, pj.y, ['#2f8a58', '#7fe0a8'], 1, 34, 0.5, { kind: 'spark' });
+            }
+        });
+        p.hooks.onDraw.push(ctx => abzeichen(ctx));
+    },
+});
