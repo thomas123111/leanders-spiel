@@ -1,0 +1,57 @@
+/* ── Geschenke (Adventsupdate): alles unter #scr-geschenk, nichts Fremdes wird umgestylt ── */
+/* Bildschirm wie der der Bösen Sterne: ganzer Bildschirm, oben die Seltenheit, unten die Versuchs-Kreise */
+#scr-geschenk {
+    --c: #ff8ac0;
+    flex-direction: column; align-items: center; justify-content: center; gap: min(1.6vh, 10px);
+    overflow: hidden;
+    background: radial-gradient(75% 75% at 50% 45%, #2b5f9a, #12284d 70%, #0a1226 100%);
+    background: radial-gradient(75% 75% at 50% 45%, color-mix(in srgb, var(--c) 34%, #12284d), #0a1226 80%);
+}
+/* Schnee liegt leise über dem Grund (nur Deko, fängt keine Klicks) */
+#scr-geschenk::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+    background-image: radial-gradient(2px 2px at 12% 22%, #fff, transparent), radial-gradient(2px 2px at 32% 68%, #fff, transparent),
+        radial-gradient(2px 2px at 54% 14%, #fff, transparent), radial-gradient(2px 2px at 72% 52%, #fff, transparent),
+        radial-gradient(2px 2px at 88% 30%, #fff, transparent), radial-gradient(2px 2px at 22% 88%, #fff, transparent),
+        radial-gradient(2px 2px at 64% 82%, #fff, transparent), radial-gradient(2px 2px at 44% 40%, #fff, transparent);
+}
+#scr-geschenk .rarity {
+    font-size: clamp(24px, 9vh, 52px); font-weight: 900; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--c); text-shadow: 0 3px 0 var(--ink), 0 0 18px var(--c); text-align: center;
+}
+#scr-geschenk .rarity.up { animation: rarity-up 0.6s cubic-bezier(.2, 1.4, .4, 1); }
+#scr-geschenk .rarity.rainbow {
+    background: linear-gradient(90deg, #ff5f5f, #ffd23f, #4fd46a, #3d9bff, #b45cff, #ff7af5);
+    -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+    filter: drop-shadow(0 3px 0 var(--ink));
+}
+/* Quadratische Leinwand, damit alles auch quer (844×390) ohne Scrollen passt */
+#scr-geschenk .gift-btn { position: relative; width: min(52vh, 70vw); aspect-ratio: 1; flex: 0 0 auto; }
+#scr-geschenk .gift-btn canvas { width: 100%; height: 100%; display: block; }
+/* Je Versuch ein Kreis mit „?"; der verbrauchte plopp, die übrigen rutschen in die Mitte */
+#scr-geschenk .tries { display: flex; gap: 10px; }
+#scr-geschenk .tries .q {
+    width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center;
+    font-size: 18px; font-weight: 900; color: #fff; background: rgba(255,255,255,0.14);
+    border: 2px solid rgba(255,255,255,0.5); box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+}
+#scr-geschenk .tries .q.gone { display: none; }
+#scr-geschenk .tries .q.pop { animation: q-pop 0.4s ease-in forwards; }
+#scr-geschenk .msg { font-size: 15px; font-weight: 800; color: #cfe2ff; text-align: center; }
+#scr-geschenk .msg.small { font-size: 13px; opacity: 0.85; }
+#scr-geschenk .reward-label {
+    font-size: clamp(20px, 7vh, 34px); font-weight: 900; text-align: center; max-width: 92vw; line-height: 1.1;
+    text-shadow: 0 3px 0 var(--ink); animation: rarity-up 0.5s cubic-bezier(.2, 1.4, .4, 1);
+}
+#scr-geschenk .pages { display: flex; gap: 6px; }
+#scr-geschenk .pages span { width: 9px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.3); }
+#scr-geschenk .pages span.on { background: #fff; }
+/* Auf der Belohnungsseite führt Tippen irgendwo weiter (kein Knopf) */
+#scr-geschenk .tap-all { position: absolute; inset: 0; z-index: 2; background: transparent; }
+/* Quer auf dem Handy: kleiner zeichnen, damit nichts scrollt */
+@media (orientation: landscape) and (max-height: 430px) {
+    #scr-geschenk .rarity { font-size: clamp(20px, 8vh, 32px); }
+    #scr-geschenk .gift-btn { width: min(56vh, 44vw); }
+    #scr-geschenk .reward-label { font-size: clamp(18px, 6.5vh, 26px); }
+    #scr-geschenk .tries .q { width: 28px; height: 28px; font-size: 15px; }
+}

@@ -720,12 +720,17 @@ const UI = {
         }
     },
 
-    // Belohnungsbild: Münzenberg, Juwelenberg oder Bild(er) der Upgrades; age = Sekunden seit dem Erscheinen
+    // Belohnungsbild des Bösen Sterns: Seiten aus _rewardPages, Werte des gerade offenen Sterns
     _drawReward(ctx, t, age) {
         const pages = this._starPages || [];
-        const p = pages[this._starPage] || pages[0];
+        this._drawRewardPage(ctx, t, age, pages[this._starPage] || pages[0], STAR_RARITIES[this._starTier || 0]);
+    },
+
+    // Ein Belohnungsbild (Münzenberg, Juwelenberg, Bild des Upgrades) an beliebiger Stelle –
+    // der Geschenk-Bildschirm (js/geschenke.js) zeichnet genau dasselbe Bild in seiner eigenen Leinwand.
+    // p = eine Seite aus _rewardPages, rar = Seltenheit (Farbe und Upgrade-Bild), age = Sekunden seit dem Erscheinen
+    _drawRewardPage(ctx, t, age, p, rar) {
         if (!p) return;
-        const rar = STAR_RARITIES[this._starTier || 0];
         ctx.save();
         ctx.translate(100, 100);
         Art.glow(ctx, 0, 0, 110, p.kind === 'coins' ? '#ffd23f' : (p.kind === 'jewels' ? '#39d5ff' : rar.c), 0.55);

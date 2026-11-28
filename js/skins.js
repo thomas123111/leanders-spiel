@@ -71,9 +71,52 @@ function skinBubble(c, x, y, r) {
     c.stroke();
 }
 
+// Weihnachtsmütze (Advents-Skins): roter Sack mit weißem Bund und Bommel, wie im Vorschlag
+function skinSanta(c, x, y, w, tilt) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt || 0);
+    c.fillStyle = '#e32636';
+    skinLn(c, 2.5, '#7a0c16');
+    c.beginPath();
+    c.moveTo(-w * 0.5, 0);
+    c.quadraticCurveTo(-w * 0.1, -w, w * 0.55, -w * 0.75);
+    c.quadraticCurveTo(w * 0.25, -w * 0.4, w * 0.5, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffffff';
+    skinLn(c, 2, '#c9d3e6');
+    c.beginPath();
+    c.ellipse(0, 0, w * 0.6, w * 0.16, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.arc(w * 0.58, -w * 0.75, w * 0.14, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.restore();
+}
+
+// Geweih (Rentier-Juri): zwei Stangen mit je zwei Enden, Zahlen wie im Vorschlag skins-alle.js
+function skinGeweih(c) {
+    skinLn(c, 6, '#7a4a22');
+    for (const sgn of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(sgn * 22, -30);
+        c.quadraticCurveTo(sgn * 34, -70, sgn * 30, -92);
+        c.moveTo(sgn * 30, -62);
+        c.lineTo(sgn * 50, -74);
+        c.moveTo(sgn * 32, -78);
+        c.lineTo(sgn * 16, -90);
+        c.stroke();
+    }
+}
+
 // ── Die Skins ──
 // farben = Werte, die über die Farbtabelle der Figur gelegt werden (Rest bleibt, wie sie ist).
 // hinten = wird vor der Figur gemalt (hinter ihr), vorn = nach der Figur.
+// geheim = gibt es nur als Belohnung (Advent): erst in der Auswahl, sobald man sie besitzt.
 // Zubehör-Koordinaten: Vorschlag-Pixel vom Mittelpunkt des Kopfes aus, x zeigt nach vorn
 // (die Zeichnung spiegelt es von selbst, wenn die Figur nach links schaut).
 const SKIN_LISTE = [
@@ -185,6 +228,34 @@ const SKIN_LISTE = [
             skinSparkle(c, 44, 50, 7);
             skinSparkle(c, -30, 100, 6);
             skinSparkle(c, 30, -30, 5);
+        },
+    },
+    {
+        id: 'mark-weihnacht', figur: 'mark', name: 'Weihnachtsmann-Mark', emoji: '🎅',
+        herkunft: 'advent', geheim: true,
+        text: 'Roter Anzug, weiße Watte, Rauschebart und eine Mütze mit Bommel.',
+        farben: {
+            cap: '#e32636', capDark: '#a3121c', capInk: '#6e0a14', capSeam: 'rgba(110,10,20,0.55)',
+            shirt: '#e32636', shirtLight: 'rgba(255,255,255,0.95)', jeans: '#c41e2c',
+            shoe: '#1d1d24', sole: '#f4f7ff', soleInk: '#8a93a8',
+        },
+        vorn: c => {
+            skinSanta(c, 2, -12, 50, 0.15);
+            // Rauschebart
+            c.fillStyle = '#ffffff';
+            skinLn(c, 2, '#c9d3e6');
+            c.beginPath();
+            c.moveTo(-24, 26);
+            c.quadraticCurveTo(-26, 58, 0, 64);
+            c.quadraticCurveTo(28, 58, 26, 26);
+            c.quadraticCurveTo(0, 40, -24, 26);
+            c.fill();
+            c.stroke();
+            // Gürtel mit Schnalle
+            c.fillStyle = '#1d1d24';
+            c.fillRect(-22, 84, 44, 7);
+            c.fillStyle = '#ffd23f';
+            c.fillRect(-5, 83, 10, 9);
         },
     },
     {
@@ -308,6 +379,28 @@ const SKIN_LISTE = [
         },
     },
     {
+        id: 'juri-rentier', figur: 'juri', name: 'Rentier-Juri', emoji: '🦌',
+        herkunft: 'advent', geheim: true,
+        text: 'Braunes Fell, ein Geweih und ein Glöckchen am Hals.',
+        farben: {
+            suit: '#d39b69', stripe: '#865427', suitInk: '#573618', button1: '#ffd23f', button2: '#ffd23f',
+            glove: '#d39b69', gloveInk: '#6b4a2a', collar: '#c41e2c', collarInk: '#6e0a14',
+            shoe: '#865427', shoeInk: '#573618', hair: '#875a33', hairInk: '#522a08',
+        },
+        vorn: c => {
+            skinGeweih(c);
+            // Glöckchen am Hals
+            c.fillStyle = '#ffd23f';
+            skinLn(c, 2, '#8a6a00');
+            for (let i = 0; i < 4; i++) {
+                c.beginPath();
+                c.arc(-21 + i * 14, 40, 4.5, 0, TAU);
+                c.fill();
+                c.stroke();
+            }
+        },
+    },
+    {
         id: 'croc-drache', figur: 'croc', name: 'Drachen-Krokodil', emoji: '🐉', herkunft: 'shop', preis: 300,
         text: 'Rote Schuppen, Flügel, Feuer speien aus dem Maul.',
         farben: {
@@ -417,6 +510,37 @@ const SKIN_LISTE = [
         },
     },
     {
+        id: 'croc-keks', figur: 'croc', name: 'Keks-Krokodil', emoji: '🍪',
+        herkunft: 'advent', geheim: true,
+        text: 'Lebkuchen mit Zuckerguss-Linien und Smarties als Knöpfe.',
+        farben: {
+            body: '#aa6528', bodyDark: '#875020', ink: '#573414', belly: '#d9a06a',
+            bellyLine: 'rgba(255,255,255,0.75)', snout: '#c98d4f', iris: '#573414',
+            spike: '#ffffff', spikeInk: '#cbb69a', aura: '#aa6528', wisp: '#d9a06a',
+        },
+        vorn: c => {
+            // Zuckerguss: zwei weiße Zickzack-Linien
+            skinLn(c, 3, '#ffffff');
+            c.beginPath();
+            for (let i = 0; i <= 8; i++) c.lineTo(-48 + i * 9, 52 + (i % 2 ? 8 : 0));
+            c.stroke();
+            c.beginPath();
+            for (let i = 0; i <= 6; i++) c.lineTo(10 + i * 9, 14 + (i % 2 ? 6 : 0));
+            c.stroke();
+            // Smarties
+            const cols = ['#e0262f', '#2f86ff', '#22c476'];
+            const pts = [[-28, 74], [-8, 78], [12, 72]];
+            for (let i = 0; i < pts.length; i++) {
+                c.fillStyle = cols[i];
+                skinLn(c, 2, '#4a3320');
+                c.beginPath();
+                c.arc(pts[i][0], pts[i][1], 5, 0, TAU);
+                c.fill();
+                c.stroke();
+            }
+        },
+    },
+    {
         id: 'panda-kungfu', figur: 'panda', name: 'Kung-Fu-Panda', emoji: '🥋', herkunft: 'shop', preis: 300,
         text: 'Rotes Stirnband und ein schwarzer Gürtel.',
         vorn: c => {
@@ -483,6 +607,32 @@ const SKIN_LISTE = [
             c.beginPath();
             c.arc(39, -62, 4.5, 0, TAU);
             c.fill();
+        },
+    },
+    {
+        id: 'panda-weihnacht', figur: 'panda', name: 'Weihnachts-Panda', emoji: '🎄',
+        herkunft: 'advent', geheim: true,
+        text: 'Weihnachtsmütze und ein grüner Schal mit roten Stichen.',
+        vorn: c => {
+            skinSanta(c, 4, -30, 54, 0.2);
+            // Schal
+            skinLn(c, 11, '#22a05a');
+            c.beginPath();
+            c.moveTo(-34, 42);
+            c.quadraticCurveTo(0, 54, 34, 42);
+            c.stroke();
+            skinLn(c, 3, '#e0262f');
+            for (let i = -2; i <= 2; i++) {
+                c.beginPath();
+                c.moveTo(i * 12 - 3, 42 - Math.abs(i) * 2);
+                c.lineTo(i * 12 + 3, 50 - Math.abs(i) * 2);
+                c.stroke();
+            }
+            skinLn(c, 9, '#22a05a');
+            c.beginPath();
+            c.moveTo(26, 46);
+            c.lineTo(34, 76);
+            c.stroke();
         },
     },
 ];
@@ -679,6 +829,7 @@ const Skins = {
         let karten = '';
         for (const s of SKIN_LISTE) {
             if (s.figur !== this.figur) continue;
+            if (s.geheim && !this._besitz[s.id]) continue;   // gibt es noch nicht zu sehen (Advent)
             const mein = this._besitz[s.id];
             const trage = this._getragenId[s.figur] === s.id;
             const fuss = mein
