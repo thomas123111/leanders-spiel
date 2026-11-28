@@ -550,11 +550,17 @@ class IcingPool {
         }
         this.retry -= dt;
         if (this.retry > 0) return;
-        const traf = LbkArt.stickAround(this.x, this.y, this.r, STICK_SECONDS);
+        const traf = LbkArt.stickAround(this.x, this.y, this.klebeRadius(), STICK_SECONDS);
         this.retry = traf ? 0.6 : 0.12;
         if (traf && Math.random() < 0.5) {
             LbkArt.burst(this.x, this.y - 4, [LbkCfg.icing, LbkCfg.icingBody], 3, 55, 0.4, { kind: 'dot', gravity: 120 });
         }
+    }
+
+    // So gross ist die Pfuetze gerade wirklich - Zeichnen und Kleben rechnen dieselbe Zahl.
+    klebeRadius() {
+        const rest = clamp((this.life - this.age) / this.life, 0, 1);
+        return this.r * (0.55 + 0.45 * Math.min(1, rest * 1.6));
     }
 
     // main.js entfernt `props` nie selbst - die Pfuetze raeumt sich in demselben Bild weg, in dem
@@ -570,7 +576,7 @@ class IcingPool {
         if (this.gone) return;
         const p = camera.worldToScreen(this.x, this.y);
         const rest = clamp((this.life - this.age) / this.life, 0, 1);
-        const r = this.r * (0.55 + 0.45 * Math.min(1, rest * 1.6));
+        const r = this.klebeRadius();
         const vorher = ctx.globalAlpha;
         ctx.globalAlpha = vorher * (0.55 + 0.45 * rest);
         LbkArt.pool(ctx, p.x, p.y, r, rest, this.seed);
@@ -716,7 +722,9 @@ class GingerbreadMan extends Enemy {
             const b = new Sprinkle(m.x + Math.cos(a) * 6, m.y + Math.sin(a) * 6,
                 a, this.golden ? 224 : 208,
                 this.golden ? LbkArt.Zuckerfarbe(i) : null, SPRINKLE_LANE);
-            streuselReichweite(b, SPRINKLE_LANE);
+            // Der Start liegt 6 px auf der angesagten Bahn vor - also 6 px weniger Flug,
+            // damit die Spitze eines Streusels genau mit dem Ende der Ansage zusammenfaellt.
+            streuselReichweite(b, SPRINKLE_LANE - 6);
             list.push(b);
         }
         LbkArt.burst(m.x, m.y, [LbkCfg.crumb, LbkCfg.icing], 6, 90, 0.34, { kind: 'spark' });
@@ -949,7 +957,7 @@ class BossCrumbKing extends Enemy {
             const b = new Sprinkle(m.x + Math.cos(a) * 10, m.y + Math.sin(a) * 10,
                 a, this.phase === 2 ? 238 : 214, LbkArt.Zuckerfarbe(i + this.seq), SPRINKLE_LANE_BOSS);
             b.big = true;
-            streuselReichweite(b, SPRINKLE_LANE_BOSS);
+            streuselReichweite(b, SPRINKLE_LANE_BOSS - 10);        // 10 px Vorstart abziehen
             list.push(b);
         }
         LbkArt.burst(m.x, m.y, [LbkCfg.crumb, LbkCfg.icing, LbkCfg.gold], 12, 140, 0.4, { kind: 'spark' });
@@ -979,7 +987,7 @@ class BossCrumbKing extends Enemy {
             const b = new Sprinkle(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12,
                 a, this.phase === 2 ? 214 : 192, LbkArt.Zuckerfarbe(i + this.seq), SPRINKLE_RING);
             b.big = true;
-            streuselReichweite(b, SPRINKLE_RING);
+            streuselReichweite(b, SPRINKLE_RING - 12);             // 12 px Vorstart abziehen
             list.push(b);
         }
     }
