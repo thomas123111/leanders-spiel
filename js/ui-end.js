@@ -5,8 +5,10 @@
 
     const LW = 840, LH = 400;          // logische Zeichenflaeche der Buehne (passt sich der Groesse an)
 
-    // Führt der „Weiter“-Knopf dieser Runde zum Advents-Bildschirm? Nur nach einem Sieg in 66 bis 69
-    // und nur, wenn der Advents-Teil (js/advent.js, anderer Auftrag) wirklich geladen ist.
+    // Führt der „Weiter“-Knopf dieser Runde zum Advents-Bildschirm? Nur nach einem Sieg in 66 bis 68 –
+    // Welt 69 endet als WIN und kennt wie jedes normale Ende nur „Verlassen“ (der Advents-Teil wird dort
+    // ueber seine eigene Abschlussseite erreicht). Und nur, wenn der Advents-Teil (js/advent.js, anderer
+    // Auftrag) wirklich geladen ist.
     function adventWeiter(g) {
         return typeof istAdventWelt === 'function' && istAdventWelt(g.currentWorld)
             && typeof Advent !== 'undefined' && typeof Advent.zeige === 'function';
