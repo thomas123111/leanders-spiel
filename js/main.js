@@ -1367,7 +1367,7 @@ const Game = {
             case 63: add(Mermaid, 21); keyCarrier(Mermaid); chests(10); break;
             case 64: add(Owl, 22); keyCarrier(Owl); chests(10); break;
             case 65: add(Beaver, 22); keyCarrier(Beaver); chests(11); break;
-            // Advents-Welten 66-69 (Figuren noch Platzhalter aus dem Geruest)
+            // Advents-Welten 66-69: die Figuren baut je eigener Auftrag in js/advent-*.js
             case 66: add(GingerbreadMan, 22); keyCarrier(GingerbreadMan); chests(10); break;
             case 67: add(GlitterTree, 22); keyCarrier(GlitterTree); chests(10); break;
             case 68: add(Wichtel, 23); keyCarrier(Wichtel); chests(10); break;
@@ -1658,10 +1658,11 @@ const Game = {
         FX.confetti(this.player.x + this.player.w / 2, this.player.y, 60);
         // Kurz den Sieg genießen, dann Ergebnis zeigen
         this._resultDelay = 1.2;
-        // Nach der letzten normalen Welt (65) endet das Spiel wie bisher. Eine Advents-Welt endet nicht
-        // als Sieg des ganzen Spiels - nur die letzte von ihnen (69) zeigt Ende WIN.
-        const letzte = istAdventWelt(this.currentWorld) ? ALLE_WELTEN : LAST_WORLD;
-        this._resultState = this.currentWorld >= letzte ? 'WIN' : 'WORLD_CLEAR';
+        // Nach der letzten normalen Welt (65) endet das Spiel wie bisher. Eine Advents-Welt endet NIE als
+        // Sieg des ganzen Spiels: auch nach Welt 69 kommt Ende WORLD_CLEAR, die Endseite zeigt „Weiter“
+        // zum Advents-Teil (ADVENT-SPEZ Abschnitt 5). Nur nach Welt 65 bleibt Ende WIN.
+        this._resultState = (!istAdventWelt(this.currentWorld) && this.currentWorld >= LAST_WORLD)
+            ? 'WIN' : 'WORLD_CLEAR';
     },
 
     // Kurze Erklärung zur neuen Fähigkeit, passend zum Eingabegerät

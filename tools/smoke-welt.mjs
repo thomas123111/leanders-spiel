@@ -128,7 +128,7 @@ vm.runInContext(`
 `, ctx);
 
 // Geprueft werden alle Welten bis ALLE_WELTEN (69) – also auch die vier Advents-Welten, die auf der
-// Weltkarte nicht erscheinen und deren letzte mit Ende WIN endet.
+// Weltkarte nicht erscheinen und ausnahmslos mit Ende WORLD_CLEAR enden (Ende WIN bleibt Welt 65).
 const all = vm.runInContext('ALLE_WELTEN', ctx);
 const wanted = process.argv.slice(2).map(Number).filter(n => n >= 1 && n <= all);
 const worlds = wanted.length ? wanted : Array.from({ length: all }, (_, i) => i + 1);

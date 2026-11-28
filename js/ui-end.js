@@ -5,10 +5,9 @@
 
     const LW = 840, LH = 400;          // logische Zeichenflaeche der Buehne (passt sich der Groesse an)
 
-    // Führt der „Weiter“-Knopf dieser Runde zum Advents-Bildschirm? Nur nach einem Sieg in 66 bis 68 –
-    // Welt 69 endet als WIN und kennt wie jedes normale Ende nur „Verlassen“ (der Advents-Teil wird dort
-    // ueber seine eigene Abschlussseite erreicht). Und nur, wenn der Advents-Teil (js/advent.js, anderer
-    // Auftrag) wirklich geladen ist.
+    // Führt der „Weiter“-Knopf dieser Runde zum Advents-Bildschirm? Nach einem Sieg in jeder der vier
+    // Advents-Welten 66 bis 69 – keine von ihnen endet als WIN, das bleibt Welt 65 (ADVENT-SPEZ
+    // Abschnitt 5). Und nur, wenn der Advents-Teil (js/advent.js, anderer Auftrag) wirklich geladen ist.
     function adventWeiter(g) {
         return typeof istAdventWelt === 'function' && istAdventWelt(g.currentWorld)
             && typeof Advent !== 'undefined' && typeof Advent.zeige === 'function';
@@ -46,10 +45,12 @@
                 if (act === 'endnext') { g._advanceToNextWorld(); return true; }
                 if (act === 'endretry') { g.paused = false; g.startWorld(g.currentWorld); return true; }
                 if (act === 'endleave') { g.returnToTitle(); return true; }
-                // „Weiter“ nach einer Advents-Welt: zum Advents-Bildschirm (js/advent.js, anderer Auftrag)
+                // „Weiter“ nach einer Advents-Welt: zum Advents-Bildschirm (js/advent.js, anderer Auftrag).
+                // Liefert der Advents-Teil kein Seite-2 (z. B. die Weihnachtszeit ist in der Welt vorbei),
+                // führt derselbe Knopf zurück auf die Startseite – die Endseite hat sonst keinen Weg mehr.
                 if (act === 'endadvent') {
-                    if (typeof Advent !== 'undefined' && typeof Advent.zeige === 'function') Advent.zeige(2);
-                    else g.returnToTitle();
+                    if (typeof Advent !== 'undefined' && typeof Advent.zeige === 'function' && Advent.zeige(2)) return true;
+                    g.returnToTitle();
                     return true;
                 }
                 if (act === 'endqprev') { UIEnd.pageQuests(-1); return true; }

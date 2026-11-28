@@ -513,7 +513,7 @@ const NpArt = {
 // Fliegt geradeaus auf ein angesagtes Ziel. Die Engine wuerde sie beim ersten Treffer loeschen und
 // haette keinen Weg fuer die Freunde - also owner 'lobber' (Muster js/unicorn.js:423): der Treffer
 // wird selbst gerechnet, Mark und die Freunde werden beide erfasst.
-class BaubleShot extends Projectile {
+class NpBaubleShot extends Projectile {
     constructor(x, y, angle, speed, damage, o = {}) {
         const sp = speed || 210;
         super(x, y, Math.cos(angle) * sp, Math.sin(angle) * sp, damage || 1, 'lobber', 90);
@@ -835,9 +835,9 @@ class NastySanta extends Enemy {
             case 'throwWind':
                 if (this.stateT <= 0) {
                     const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
-                    if (list && this._unterCap(list, NP_SHOT_CAP, BaubleShot)) {
+                    if (list && this._unterCap(list, NP_SHOT_CAP, NpBaubleShot)) {
                         const a = Math.atan2(this.dir.y, this.dir.x);
-                        list.push(new BaubleShot(mx + this.dir.x * 18, my + this.dir.y * 18 - 4, a, this.golden ? 235 : 210, 1));
+                        list.push(new NpBaubleShot(mx + this.dir.x * 18, my + this.dir.y * 18 - 4, a, this.golden ? 235 : 210, 1));
                         NpArt.sparkleFx(mx + this.dir.x * 18, my - 6, [NpCfg.fur, '#ffffff'], 5);
                     }
                     this._set('throw', 0.22);
@@ -1184,7 +1184,7 @@ class BossSledKingFrost extends Enemy {
             this.shotLeft--;
             this.shotT = 0.16;
             if (!list) continue;
-            list.push(new BaubleShot(lane.x + Math.cos(lane.a) * 12, lane.y + Math.sin(lane.a) * 12,
+            list.push(new NpBaubleShot(lane.x + Math.cos(lane.a) * 12, lane.y + Math.sin(lane.a) * 12,
                 lane.a, 235, 1, { laser: true, life: (lane.len + 60) / 235 }));
             NpArt.burst(lane.x + Math.cos(lane.a) * 12, lane.y + Math.sin(lane.a) * 12, [NpCfg.frost, NpCfg.ice, '#ffffff'], 6, 90, 0.4, { kind: 'spark' });
             NpArt.shake(2.2, 0.08);
