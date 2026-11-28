@@ -1549,7 +1549,11 @@ const Game = {
         }
         // Boss-Ton, Vibration und Wackeln kamen schon zu Beginn des Stillstands
 
-        this.maxWorldUnlocked = Math.min(LAST_WORLD, Math.max(this.maxWorldUnlocked, this.currentWorld + 1));
+        // Advents-Welten schalten nichts frei: sie haengen hinter der letzten normalen Welt und sind nur
+        // ueber den Advents-Knopf erreichbar. Wer frueh in 66 siegt, darf nicht die ganze Kette offen haben.
+        if (!istAdventWelt(this.currentWorld)) {
+            this.maxWorldUnlocked = Math.min(LAST_WORLD, Math.max(this.maxWorldUnlocked, this.currentWorld + 1));
+        }
         Sound.worldClear();
 
         const reward = this._claimWorldReward(this.currentWorld);

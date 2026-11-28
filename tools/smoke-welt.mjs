@@ -553,14 +553,24 @@ if (adventErwartet.length) {
         Object.keys(feld).forEach(k => { Game[feld[k][1]] = false; });
         Game.loadSave();
         r.ausBelohnungGeheilt = erwartet.every(w => Game[feld[w][1]] === true) && !nicht.some(w => Game[feld[w][1]] === true);
+        // Freischaltungs-Riegel: ein Sieg in einer Advents-Welt darf keine einzige normale Welt freigeben,
+        // ein Sieg in einer normalen Welt eine weiter. Beide Male bei offenem Stand bis Welt 20 gemessen.
+        Game.maxWorldUnlocked = 20; Game.currentWorld = 66; Game.activeMode = null; Game.enemies = [];
+        Game._onBossDefeated();
+        r.adventSchaltetFrei = Game.maxWorldUnlocked;
+        Game.maxWorldUnlocked = 20; Game.currentWorld = 30;
+        Game._onBossDefeated();
+        r.normalSchaltetFrei = Game.maxWorldUnlocked;
         return r;
     })()`, ctx);
     const spOk = sp.imStand.split(' ').every(t => t.endsWith('=true')) && sp.belohnungVerbucht
-        && sp.wiederDa && !sp.fremdeZu && sp.ausBelohnungGeheilt;
+        && sp.wiederDa && !sp.fremdeZu && sp.ausBelohnungGeheilt
+        && sp.adventSchaltetFrei === 20 && sp.normalSchaltetFrei === 31;
     if (!spOk) failed++;
     console.log(`${spOk ? 'OK  ' : 'FEHLER'} Spielstand: Advents-Merker ${sp.imStand || 'keine'} in der Datei, `
         + `Belohnung verbucht ${sp.belohnungVerbucht}, nach Neuladen wieder da ${sp.wiederDa}, `
-        + `nie gespielte blieben zu ${!sp.fremdeZu}, ohne Merker aus der Belohnung geheilt ${sp.ausBelohnungGeheilt}`);
+        + `nie gespielte blieben zu ${!sp.fremdeZu}, ohne Merker aus der Belohnung geheilt ${sp.ausBelohnungGeheilt}; `
+        + `Sieg in 66 laesst die offene Welt 20 offen (${sp.adventSchaltetFrei}), Sieg in 30 oeffnet Welt ${sp.normalSchaltetFrei}`);
 }
 
 console.log(failed ? `${failed} von ${worlds.length} Welten mit Fehlern` : `Alle ${worlds.length} Welten in Ordnung`);
