@@ -277,6 +277,9 @@ const Geschenke = {
         }, delay || 0);
         this._t2 = setTimeout(() => {
             this._t2 = 0;
+            // Abgebrochener Ablauf: hier ist kein _busy = false noetig, denn die Zahl steigt nur in
+            // _resetRun() und die setzt _busy selbst zurück. Wer je die Zahl woanders erhöht, muss dort
+            // auch _busy freigeben - sonst bleibt jeder weitere Tipper blockiert.
             if (lauf !== this._lauf) return;
             const res = this._eroeffnen();
             this._busy = false;
