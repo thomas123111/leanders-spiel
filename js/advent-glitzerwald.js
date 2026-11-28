@@ -581,9 +581,9 @@ class GlitterTree extends Enemy {
             this.moving = true;
             this.step += dt * 8.2;
         } else this.step += dt * 1.8;
-        if (this.cool > 0 || dist > this.detectionRange) return;
         const near = GlitterArt.nearTarget(player, this.centerX(), this.centerY(), this.detectionRange);
-        const ziel = near ? { x: near.t.x, y: near.t.y } : { x: this.centerX() + this.face * 60, y: this.centerY() };
+        if (this.cool > 0 || !near) return;
+        const ziel = { x: near.t.x, y: near.t.y };
         const m = this._muzzle();
         const basis = Math.atan2(ziel.y - m.y, ziel.x - m.x);
         const n = this.glitter ? 3 : 1;
@@ -607,7 +607,7 @@ class GlitterTree extends Enemy {
         if (list && this._unterCap(list)) {
             for (const lane of this.lanes) {
                 list.push(new BaubleShot(lane.x + Math.cos(lane.a) * 6, lane.y + Math.sin(lane.a) * 6,
-                    lane.a, this.glitter ? 206 : 192, 1, null, lane.len));
+                    lane.a, this.glitter ? 206 : 192, 1, null, Math.max(24, lane.len - 6)));
             }
             GlitterArt.burst(this._muzzle().x, this._muzzle().y,
                 [GlitterCfg.snow, GlitterCfg.warnTornado], 6, 90, 0.36, { kind: 'spark' });
@@ -708,12 +708,11 @@ class BossTopStarTree extends Enemy {
         this.torC = null;
         this.torDir = 1;
         this.orbit = [];
+        this.torBand = null;
         // Kugelhagel
         this.hailSpots = [];
         this.drops = [];
     }
-
-    static room(world) { return GlitterArt.room(world); }
 
     _set(state, dur) {
         this.state = state;
@@ -860,6 +859,7 @@ class BossTopStarTree extends Enemy {
         this.torC = { x: this.centerX(), y: this.centerY() + 6 };    // der angesagte Kreis bleibt stehen
         this.torDir = this.seed > 5 ? 1 : -1;
         this.orbit = [];
+        this.torBand = null;
         this.hitOnce = [];
         this._set('tornadoWind', this.phase === 2 ? 2.1 : 2.6);
     }
@@ -868,6 +868,7 @@ class BossTopStarTree extends Enemy {
         const c = this.torC;
         const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
         this.orbit = [];
+        this.torBand = null;
         if (list && c) {
             for (let i = 0; i < TORNADO_N; i++) {
                 const b = new TornadoBauble(c.x, c.y, (TAU * i) / TORNADO_N + Math.random() * 0.2,
@@ -895,10 +896,13 @@ class BossTopStarTree extends Enemy {
             lo = Math.min(lo, b.r);
             hi = Math.max(hi, b.r);
         }
-        if (c && lebt) GlitterArt.bandHit(c.x, c.y, Math.max(0, lo - TORNADO_BAND), Math.min(TORNADO_R, hi + TORNADO_BAND), 1, this.hitOnce);
+        const band = lebt ? { lo: Math.max(0, lo - TORNADO_BAND), hi: Math.min(TORNADO_R, hi + TORNADO_BAND) } : null;
+        this.torBand = band;
+        if (c && band) GlitterArt.bandHit(c.x, c.y, band.lo, band.hi, 1, this.hitOnce);
         if (this.stateT <= 0 || (!lebt && this.stateDur - this.stateT > 0.35)) {
             this.orbit = [];
             this.torC = null;
+            this.torBand = null;
             this._afterBig();
         }
     }
@@ -996,6 +1000,11 @@ class BossTopStarTree extends Enemy {
             if (!c) return;
             const p = camera.worldToScreen(c.x, c.y);
             LateWorldArt.warn(ctx, p.x, p.y, TORNADO_R, st === 'tornadoRun' ? 1 : k, GlitterCfg.warnTornado);
+            if (st === 'tornadoRun' && this.torBand) {
+                // der Ring, der gerade trifft, wird genau so breit gezeichnet, wie bandHit rechnet
+                const b = this.torBand, m = (b.lo + b.hi) / 2;
+                Art.ring(ctx, p.x, p.y, m, GlitterCfg.warnTornado, Math.max(3, b.hi - b.lo), 0.3);
+            }
             if (st === 'tornadoWind') {
                 LateWorldArt.rays(ctx, p.x, p.y, 10, Art.time * 1.4, 16, TORNADO_R * (0.3 + 0.7 * k), k, GlitterCfg.warnTornado);
                 Art.ring(ctx, p.x, p.y, TORNADO_R * (0.2 + 0.8 * k), GlitterCfg.snow, 2.4, 0.45);
