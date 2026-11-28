@@ -119,6 +119,7 @@ const Game = {
     levelCoins: 0,
     lastReward: null,
     lastUnlockText: '',
+    lastAdventText: '',     // was der Advents-Teil nach einem Sieg in 66-69 auf der Endseite zeigen will
     lastDailyText: '',
     lastDailyReward: null,   // was die Gratis-Tagesbelohnung brachte ({ coins }), für den Berg auf der Belohnungsseite
     titleSpin: 0,
@@ -1000,6 +1001,7 @@ const Game = {
         this.levelTime = 0;
         this.lastReward = null;
         this.lastUnlockText = '';
+        this.lastAdventText = '';
         this.lastHowTo = '';
         this._trainingDoneShown = false;
 
@@ -1602,6 +1604,16 @@ const Game = {
             if (reward.star || reward.starPack) this.lastUnlockText = UI._rewardText(reward) + ' 😈';
             else if (this.currentWorld === 6) this.lastUnlockText = 'Juri hilft dir bald! 🧒';
             else if (this.currentWorld === 7) this.lastUnlockText = 'Das Schatten-Krokodil hilft dir bald! 🐊';
+        }
+
+        // Sieg in einer Advents-Welt: der Advents-Teil (js/advent.js, entsteht in einem anderen Auftrag)
+        // merkt den Sieg, gibt das Geschenk und liefert den Text für die Endseite. Ohne diesen Teil –
+        // und bei jedem Fehler darin – bleibt die Endseite genau so wie heute.
+        this.lastAdventText = '';
+        if (istAdventWelt(this.currentWorld) && typeof Advent !== 'undefined'
+            && typeof Advent.weltGeschafft === 'function') {
+            try { this.lastAdventText = String(Advent.weltGeschafft(this.currentWorld) || ''); }
+            catch (err) { this.lastAdventText = ''; }
         }
 
         this.save();

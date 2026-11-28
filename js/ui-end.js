@@ -5,6 +5,13 @@
 
     const LW = 840, LH = 400;          // logische Zeichenflaeche der Buehne (passt sich der Groesse an)
 
+    // Führt der „Weiter“-Knopf dieser Runde zum Advents-Bildschirm? Nur nach einem Sieg in 66 bis 69
+    // und nur, wenn der Advents-Teil (js/advent.js, anderer Auftrag) wirklich geladen ist.
+    function adventWeiter(g) {
+        return typeof istAdventWelt === 'function' && istAdventWelt(g.currentWorld)
+            && typeof Advent !== 'undefined' && typeof Advent.zeige === 'function';
+    }
+
     const UIEnd = {
         kind: null,
         canvas: null,
@@ -37,6 +44,12 @@
                 if (act === 'endnext') { g._advanceToNextWorld(); return true; }
                 if (act === 'endretry') { g.paused = false; g.startWorld(g.currentWorld); return true; }
                 if (act === 'endleave') { g.returnToTitle(); return true; }
+                // „Weiter“ nach einer Advents-Welt: zum Advents-Bildschirm (js/advent.js, anderer Auftrag)
+                if (act === 'endadvent') {
+                    if (typeof Advent !== 'undefined' && typeof Advent.zeige === 'function') Advent.zeige(2);
+                    else g.returnToTitle();
+                    return true;
+                }
                 if (act === 'endqprev') { UIEnd.pageQuests(-1); return true; }
                 if (act === 'endqnext') { UIEnd.pageQuests(1); return true; }
                 if (act === 'endopen') { UIEnd.openRewards(); return true; }
@@ -55,17 +68,7 @@
             const pg = page.pages <= 1 ? 'disabled' : '';
 
             // Knöpfe
-            let btns = '';
-            if (kind === 'win') {
-                btns = '<button class="btn big gray" data-act="endleave">Verlassen</button>';
-            } else if (won) {
-                btns = (g.currentWorld < LAST_WORLD
-                    ? '<button class="btn big green pulse" data-act="endnext">Nächstes Level ▶</button>' : '')
-                    + '<button class="btn big gray" data-act="endleave">Verlassen</button>';
-            } else {
-                btns = '<button class="btn big green" data-act="endretry">Nochmal ↻</button>'
-                    + '<button class="btn big gray" data-act="endleave">Verlassen</button>';
-            }
+            const btns = this.buttons(kind);
 
             const el = UI.screens.end;
             el.innerHTML = `
@@ -112,6 +115,23 @@
                 this.raf = requestAnimationFrame(loop);
             };
             this.raf = requestAnimationFrame(loop);
+        },
+
+        // Die Knöpfe unten am Rand. Nach einem Sieg in einer Advents-Welt führt „Weiter“ zum
+        // Advents-Teil – aber nur, wenn er (js/advent.js, anderer Auftrag) wirklich geladen ist;
+        // sonst ist alles genau wie heute.
+        buttons(kind) {
+            const g = Game;
+            if (kind === 'win') return '<button class="btn big gray" data-act="endleave">Verlassen</button>';
+            if (kind !== 'over') {
+                return (adventWeiter(g)
+                    ? '<button class="btn big green pulse" data-act="endadvent">Weiter ▶ Advent</button>'
+                    : (g.currentWorld < LAST_WORLD
+                        ? '<button class="btn big green pulse" data-act="endnext">Nächstes Level ▶</button>' : ''))
+                    + '<button class="btn big gray" data-act="endleave">Verlassen</button>';
+            }
+            return '<button class="btn big green" data-act="endretry">Nochmal ↻</button>'
+                + '<button class="btn big gray" data-act="endleave">Verlassen</button>';
         },
 
         subText(kind, info) {
@@ -177,6 +197,7 @@
             if (g.levelCoins) rows.push(`<div class="end-row"><span class="end-ic">🪙</span><span>+${g.levelCoins} Münzen in dieser Runde</span></div>`);
             if (g.lastReward) rows.push(`<div class="end-row"><span class="end-ic">${Progress.rewardIcon(g.lastReward)}</span><span>Weltbelohnung: ${UI._rewardText(g.lastReward)}</span></div>`);
             if (g.lastUnlockText) rows.push(`<div class="end-row"><span class="end-ic">🎁</span><span>${g.lastUnlockText}</span></div>`);
+            if (g.lastAdventText) rows.push(`<div class="end-row"><span class="end-ic">🎄</span><span>${g.lastAdventText}</span></div>`);
             const d = s && s.daily;
             const btn = this.openBtnHtml(s);
             if (d) {
