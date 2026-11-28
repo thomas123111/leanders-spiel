@@ -13,10 +13,10 @@
 #scr-advent .page-head h2 { color: #fff; }
 
 /* Reiter oben: Kalender | Advents-Welten */
-.adv-tabs { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; justify-content: center; }
+.adv-tabs { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; justify-content: center; position: relative; z-index: 3; }
 .adv-tabs button {
-    font: 900 13px var(--font); color: #8fa8d8; padding: 3px 14px; border-radius: 99px;
-    background: rgba(255, 255, 255, 0.08);
+    font: 900 13px var(--font); color: #c3d4f5; padding: 3px 14px; border-radius: 99px;
+    background: #1b2f57; border: 2px solid rgba(255, 255, 255, 0.18);
 }
 .adv-tabs button.on { color: #06281a; background: #3ddc97; }
 
@@ -131,7 +131,7 @@
 
 /* Die festliegende Ebene über Startseite und Welten (über dem Menü, unter den Overlays) */
 #adv-deco { position: fixed; inset: 0; z-index: 12; display: none; overflow: hidden; pointer-events: none; }
-#adv-deco .adv-lights { top: 2px; }
+#adv-deco .adv-lights { top: -8px; }   /* hängt am oberen Rand, über Herzen und Zählern bleibt Platz */
 #adv-deco .adv-ground {
     position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
     background: linear-gradient(180deg, transparent, rgba(235, 245, 255, 0.18));
