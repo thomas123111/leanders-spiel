@@ -1,0 +1,138 @@
+/* ── Advent: Knopf, Kalender mit 24 Türchen, Advents-Welten, Schnee und Lichterkette ──
+   Farben und Formen nach den Entwürfen advent-update.png, advent-kalender.png,
+   advent-oeffnen.png und advent-seite2.png. Alles quer bei 844x390 ohne Scrollen. */
+
+/* Knopf auf der Startseite: gelber Leuchtring, wenn heute Türchen offen sind */
+#scr-title .title-ext .pg-round.adv-glow {
+    background: linear-gradient(180deg, #3ddc97, #128a55);
+    box-shadow: 0 0 0 3px #ffe14d, 0 0 22px 6px rgba(255, 225, 77, 0.6), 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Advents-Bildschirm: dunkelblauer Grund wie im Entwurf */
+#scr-advent { background: radial-gradient(120% 90% at 50% 0%, #1f4a7a 0%, #0f1f3d 55%, #0a1226 100%); overflow: hidden; }
+#scr-advent .page-head h2 { color: #fff; }
+
+/* Reiter oben: Kalender | Advents-Welten */
+.adv-tabs { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; justify-content: center; }
+.adv-tabs button {
+    font: 900 13px var(--font); color: #8fa8d8; padding: 3px 14px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+}
+.adv-tabs button.on { color: #06281a; background: #3ddc97; }
+
+.adv-note { flex: 0 0 auto; text-align: center; font: 900 13px var(--font); color: #ffe38a; }
+
+/* ── Seite 1: das Türchen-Raster (9 Spalten x 3 Reihen, Türchen 24 groß rechts) ── */
+.adv-grid {
+    flex: 1 1 auto; min-height: 0; position: relative;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 14px 12px; padding: 30px 4px 2px 10px;
+}
+.adv-door {
+    position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none;
+    border-radius: 14px; perspective: 600px;
+}
+.adv-door .adv-back {
+    position: absolute; inset: 0; border-radius: 14px;
+    background: radial-gradient(circle at 50% 40%, #fff6c9, #ffc94d 70%);
+    border: 3px solid #ff9f1c; box-shadow: inset 0 0 12px rgba(160, 80, 0, 0.4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+}
+.adv-door .adv-back i { font-style: normal; font-size: clamp(15px, 6vh, 26px); line-height: 1; }
+.adv-door .adv-back small { font-size: 10px; font-weight: 900; color: #4a2600; line-height: 1.2; }
+.adv-door .adv-back .adv-ok { position: absolute; right: 5px; top: 1px; font-size: 12px; color: #127a47; }
+.adv-door .adv-front {
+    position: absolute; inset: 0; border-radius: 14px; transform-origin: left center;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: linear-gradient(180deg, var(--c1), var(--c2));
+    border: 3px solid rgba(255, 255, 255, 0.55); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+    transition: transform 0.6s ease;
+}
+.adv-door .adv-front::before {
+    content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 8px; transform: translateX(-50%);
+    background: linear-gradient(180deg, #ffe14d, #e0a800);
+}
+.adv-door .adv-front::after {
+    content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 8px; transform: translateY(-50%);
+    background: linear-gradient(90deg, #ffe14d, #e0a800);
+}
+.adv-door .adv-front b {
+    position: relative; z-index: 2; background: rgba(0, 0, 0, 0.25); border-radius: 50%;
+    width: min(46px, 62%); aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(15px, 5.4vh, 30px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.adv-door .adv-gift { position: absolute; right: 4px; top: 2px; z-index: 2; font-size: clamp(14px, 4.6vh, 24px); }
+.adv-door .adv-rays {
+    position: absolute; inset: 0; z-index: 1; border-radius: 14px; pointer-events: none; overflow: hidden;
+    background: repeating-conic-gradient(from 10deg at 50% 50%, rgba(255, 230, 120, 0.55) 0 12deg, rgba(255, 230, 120, 0.05) 12deg 30deg);
+    opacity: 0; transition: opacity 0.45s ease 0.2s;
+}
+.adv-door.open .adv-rays { opacity: 1; }
+.adv-door.open .adv-front { transform: rotateY(-78deg); }
+.adv-door.open .adv-front b { opacity: 0; }
+.adv-door.today .adv-front {
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 0 0 4px #ffe14d, 0 0 26px 6px rgba(255, 225, 77, 0.7);
+}
+.adv-door.today::after {
+    content: "Heute!"; position: absolute; left: 50%; top: -13px; transform: translateX(-50%); z-index: 3;
+    background: #ff4d8d; color: #fff; font-size: 11px; font-weight: 900; padding: 1px 9px; border-radius: 99px;
+}
+.adv-door.locked .adv-front { filter: brightness(0.62) saturate(0.7); }
+.adv-door.big { grid-row: 2 / span 2; grid-column: 8 / span 2; }
+.adv-door.big .adv-front { --c1: #ffd23f; --c2: #e07a00; }
+.adv-door.big .adv-front b { width: min(60px, 40%); font-size: clamp(20px, 7vh, 36px); }
+
+/* Zeile unten: „🎁 N Geschenke · Öffnen“ (nur wenn N > 0) */
+.adv-foot { flex: 0 0 auto; display: flex; justify-content: center; }
+.adv-giftbar {
+    font: 900 14px var(--font); color: #fff; padding: 6px 18px; border-radius: 99px;
+    background: linear-gradient(180deg, #ff6b6b, #c81e3a);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ── Seite 2: die vier Advents-Welten (zwei Reihen zu zwei Karten) ── */
+.adv-cards {
+    flex: 1 1 auto; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px;
+}
+.adv-card {
+    position: relative; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 18px; border: 3px solid var(--a); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.22));
+}
+.adv-card-cv { width: 112px; height: 60px; border-radius: 12px; flex: 0 0 auto; display: block; }
+.adv-card-txt { flex: 1 1 auto; min-width: 0; }
+.adv-card-txt b { display: block; font: 900 14px var(--font); color: #fff; line-height: 1.1; }
+.adv-card-txt small { display: block; font: 800 10px var(--font); color: #c9d8f0; line-height: 1.3; margin-top: 2px; }
+.adv-play { flex: 0 0 auto; min-height: 36px; font-size: 13px; padding: 0 12px; }
+.adv-kreuz {
+    position: absolute; top: -9px; left: 14px; z-index: 2; display: none;
+    width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center;
+    background: #127a47; color: #fff; font: 900 14px var(--font); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+.adv-kreuz.on { display: flex; }
+.adv-bonus { flex: 0 0 auto; text-align: center; font: 900 13px var(--font); color: #ffe38a; }
+.adv-bonus .got { color: #3ddc97; }
+
+/* ── Schnee, Lichterkette und weißer Schimmer (nur in der Weihnachtszeit) ── */
+.adv-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.adv-snow i {
+    position: absolute; top: -10px; width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    animation: adv-fall var(--d) linear var(--dl) infinite;
+}
+@keyframes adv-fall {
+    from { transform: translate3d(0, -10px, 0); }
+    to { transform: translate3d(var(--w), 105vh, 0); }
+}
+.adv-lights { position: absolute; left: 0; right: 0; height: 26px; pointer-events: none; }
+.adv-lights svg { width: 100%; height: 100%; }
+#scr-advent .adv-lights { top: -26px; }
+
+/* Die festliegende Ebene über Startseite und Welten (über dem Menü, unter den Overlays) */
+#adv-deco { position: fixed; inset: 0; z-index: 12; display: none; overflow: hidden; pointer-events: none; }
+#adv-deco .adv-lights { top: 2px; }
+#adv-deco .adv-ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
+    background: linear-gradient(180deg, transparent, rgba(235, 245, 255, 0.18));
+}

@@ -12,7 +12,7 @@ const CORE = [
     './icons/icon.svg',
     './icons/icon-192.png',
     './icons/icon-512.png',
-    ...['game.css', 'box.css', 'rad.css', 'end.css', 'progress.css', 'waffen.css'].map(n => './css/' + n + V),
+    ...['game.css', 'box.css', 'rad.css', 'end.css', 'progress.css', 'waffen.css', 'advent.css'].map(n => './css/' + n + V),
     './css/shop2.css' + V,     // Shop mit Abteilungen (eigens genannt, damit die Datei in CORE steht)
     './js/skins.js' + V,        // Kostüme der vier Figuren (eigens genannt, damit die Datei in CORE steht)
     './js/shop-felder.js' + V, // Fragezeichen-Felder im Coinshop (eigens genannt, damit die Datei in CORE steht)
@@ -28,7 +28,7 @@ const CORE = [
         'pudding.js', 'noodle.js', 'bee.js', 'monkey.js',
         'armadillo.js', 'echobat.js', 'hamster.js', 'bear.js', 'seahorse.js', 'mermaid.js', 'owl.js', 'beaver.js',
         'player.js', 'hud.js', 'progress.js', 'ui.js',
-        'ui-box.js', 'ui-rad.js', 'ui-end.js', 'ui-progress.js', 'ui-waffen.js', 'main.js', 'upgrades.js',
+        'ui-box.js', 'ui-rad.js', 'ui-end.js', 'ui-progress.js', 'advent.js', 'ui-waffen.js', 'main.js', 'upgrades.js',
         'upgrades-mark.js', 'upgrades-juri.js', 'upgrades-croc.js', 'upgrades-panda.js',
         'modes.js', 'modes-a.js', 'modes-b.js', 'modes-c.js', 'modes-d.js'].map(n => './js/' + n + V),
     './frosty-burger/',
