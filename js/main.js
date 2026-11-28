@@ -182,6 +182,9 @@ const Game = {
     shopRandomStarAttempts: 6, // STAR_TRIES (ui.js)
     shopRandomStarFinished: false,
     shopRandomStarRevealReady: false,
+    // Geschenke (Adventsupdate): Vorrat und ein angefangenes Geschenk, gebaut und geheilt von js/geschenke.js.
+    // Alte Spielstände kennen das Feld nicht: dann bleibt der Vorrat einfach leer.
+    geschenke: null,
     worldRewardClaims: {},
     rewardValues: {},
     activeMode: null,
@@ -534,6 +537,8 @@ const Game = {
                     tier: this.shopRandomStarTier, tries: this.shopRandomStarAttempts, done: this.shopRandomStarFinished,
                     earned: !!this.shopRandomStarWithStar,
                 } : null,
+                // Geschenke-Vorrat und ein angefangenes Geschenk (roh - js/geschenke.js prüft und heilt jeden Wert)
+                geschenke: this.geschenke || null,
             }));
         } catch (e) { /* Speichern nicht möglich (privater Modus) */ }
     },
@@ -575,6 +580,9 @@ const Game = {
                 this.unlockedAuto = !!data.auto;
                 this.unlockedCrown = !!data.crown;
                 this.skins = (data.skins && typeof data.skins === 'object') ? data.skins : null;
+                // Geschenke: roh übernommen - js/geschenke.js prüft jeden Wert und heilt ihn
+                // (alte Spielstände kennen die Datei gar nicht: dann bleibt der Vorrat einfach leer)
+                this.geschenke = (data.geschenke && typeof data.geschenke === 'object') ? data.geschenke : null;
                 this.unlockedTripleShot = !!data.triple;
                 this.unlockedShadowCaster = !!data.shadow;
                 this.unlockedFruitUpgrades = !!data.fruit;
@@ -898,17 +906,21 @@ const Game = {
         return up;
     },
 
-    // Stern öffnen: Belohnung je Seltenheit. Liefert { tier, coins, jewels, upgrades, owned, text }
-    // (upgrades = Namen der Game-Flags, owned = Name eines Upgrades, das man schon hatte).
-    openBadStar() {
+    // Belohnung je Seltenheit: der gemeinsame Helfer der Bösen Sterne und der Geschenke
+    // (Adventsupdate 9.12.0, Wunsch: Stern-Logik mitbenutzen statt kopieren). Liefert
+    // { tier, coins, jewels, upgrades, owned, text } (upgrades = Namen der Game-Flags, owned = Name eines
+    // Upgrades, das man schon hatte) und schreibt Münzen/Juwelen gut. Zähler und Zustand erledigt der Aufrufer.
+    // `verdient` = großzüger Wurf; ein Geschenk zählt IMMER als verdient, auch das im Shop gekaufte
+    // (ADVENT-SPEZ Abschnitt 7: gekaufte Geschenke geben genauso viel wie verdiente).
+    _starReward(tier, verdient) {
         const max = STAR_RARITIES.length - 1;
-        const tier = clamp(this.shopRandomStarTier || 0, 0, max);
+        tier = clamp(tier || 0, 0, max);
         const rar = STAR_RARITIES[tier];
         // Jeder Stern bringt EINE Belohnung: Münzen, Juwelen oder ein Upgrade (Wunsch von Leander, 03.10.2026).
         // Die Menge ist zufällig zwischen min und max, kleine Mengen häufig, die Höchstmenge sehr selten.
         // Verdiente Sterne würfeln großzügiger (hoch 2) als gekaufte (hoch 3): gekauft liegt der Erwartungswert
         // bei ca. 71 Münzen ohne Upgrades (Juwel = 10 Münzen), also unter dem Preis von 100 → keine Gelddruckmaschine.
-        const earned = !!this.shopRandomStarWithStar;
+        const earned = !!verdient;
         const roll = (min, max) => {
             const u = Math.pow(Math.random(), earned ? 2 : 3);
             return Math.max(min, Math.round((min + (max - min) * u) / 5) * 5);
@@ -943,13 +955,20 @@ const Game = {
         }
         if (res.coins) this._grantCoins(res.coins);
         if (res.jewels) this._grantJewels(res.jewels);
-        Progress.addStat('stars', 1);
-        Progress.save();
         const parts = [];
         if (res.coins) parts.push('+' + res.coins + ' Münzen');
         if (res.jewels) parts.push('+' + res.jewels + ' Juwelen');
         if (res.upgrades.length) parts.push(UPGRADE_INFO[res.upgrades[0]].name);
         res.text = rar.name + '! ' + parts.join(', ') + ' ' + rar.emoji;
+        return res;
+    },
+
+    // Stern öffnen: Belohnung je Seltenheit (Berechnung im gemeinsamen Helfer _starReward), danach ist
+    // der Stern weg und der Stern-Zähler der Fortschrittsseite steigt um eins.
+    openBadStar() {
+        const res = this._starReward(this.shopRandomStarTier, !!this.shopRandomStarWithStar);
+        Progress.addStat('stars', 1);
+        Progress.save();
         this.shopRandomStarActive = false;
         this.shopRandomStarFinished = false;
         this.shopRandomStarRevealReady = false;
@@ -1758,9 +1777,10 @@ const Game = {
             if (this.state === 'TITLE' && Input.keyPressed('Enter')) this.openWorldSelect();
             if (this.state === 'TITLE' && Input.keyPressed('ArrowRight')) UI.titleTurn(1);
             if (this.state === 'TITLE' && Input.keyPressed('ArrowLeft')) UI.titleTurn(-1);
-            // Beim Bösen Stern und am Glücksrad gibt es kein Zurück (Wunsch von Leander), auch nicht per Escape –
-            // am Rad führt der einzige Weg nach dem Gewinn über „Weiter“ zurück in den Shop
-            else if (this.state !== 'TITLE' && Input.keyPressed('Escape') && UI.current !== 'star' && UI.current !== 'rad') this.returnToTitle();
+            // Beim Bösen Stern, am Glücksrad und beim Geschenk gibt es kein Zurück (Wunsch von Leander), auch nicht per Escape –
+            // am Rad führt der einzige Weg nach dem Gewinn über „Weiter" zurück in den Shop, beim Geschenk ebenso
+            else if (this.state !== 'TITLE' && Input.keyPressed('Escape') && UI.current !== 'star'
+                && UI.current !== 'rad' && UI.current !== 'geschenk') this.returnToTitle();
             if (this.state === 'TITLE' && Input.keyPressed('KeyF')) this.enterFullscreen();
             Input.postUpdate();
             return;
