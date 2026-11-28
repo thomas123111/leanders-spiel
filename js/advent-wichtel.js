@@ -84,6 +84,8 @@ const WIC_BOSS_PUNCH_R = 54;        // Hiebkreis des Riesenboxers
 const WIC_BOSS_TORN_R = 62;         // Wirbelkreis des Glitzer-Tornado: Ansage- UND Trefferkreis
 const WIC_BOSS_BOLT_R = 7;          // Radius eines Konfetti-Konfektchens
 const WIC_BOSS_BOLT_SP = 265;       // echtes Flugtempo des Konfetits
+const WIC_STORM_RAY = 320;          // Laenge eines angesagten Sturmstrahls: weiter fliegt kein Konfetti
+const WIC_STORM_FROM = 26;            // der Strahl beginnt am Rand des Boss-Koerpers
 
 const WichtelArt = {
     // Schaden an Mark ueber die Engine (Wackeln, Ton, roter Rand); ohne Engine direkt.
@@ -443,7 +445,7 @@ class WichtelKonfetti extends Projectile {
     constructor(x, y, angle, speed, damage) {
         super(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, damage, 'lobber', 120);
         this.radius = WIC_BOSS_BOLT_R;
-        this.lifetime = 2.1;
+        this.lifetime = Math.max(0.25, (WIC_STORM_RAY - WIC_STORM_FROM) / Math.hypot(this.vx, this.vy));
         this.rot0 = angle;
         this.spin = randRange(-9, 9);
         this.seed = Math.random() * 10;
@@ -454,8 +456,11 @@ class WichtelKonfetti extends Projectile {
     update(dt) {
         if (this.dead) return;
         this.age += dt;
-        const nx = this.x + this.vx * dt, ny = this.y + this.vy * dt;
         this.lifetime -= dt;
+        // Der letzte Schritt geht nur bis zum Ende des angesagten Strahls - kein Konfetti
+        // kommt je weiter als die Strahlspitze, die am Boden angekündigt wurde.
+        const step = Math.min(dt, Math.max(0, this.lifetime));
+        const nx = this.x + this.vx * step, ny = this.y + this.vy * step;
         if (typeof Game !== 'undefined' && Game.world && Game.world.isWall && Game.world.isWall(nx, ny)) {
             this._poof();
             return;
@@ -784,7 +789,6 @@ class BossHeadWichtel extends Enemy {
         this.cool = 0.8;
         this.step = 0;
         this.moving = false;
-        this.bigHits = 0;
         this.aim = null;                          // Hiebpunkt des Riesenboxers
         this.hitOnce = [];
         this.dirs = null;                         // angesagte Flugrichtungen des Konfetti-Sturms
@@ -930,7 +934,7 @@ class BossHeadWichtel extends Enemy {
         const list = typeof Game !== 'undefined' ? Game.projectiles : null;
         if (!list || !this.dirs) return;
         for (const d of this.dirs) {
-            list.push(new WichtelKonfetti(mx + Math.cos(d) * 26, my - 10 + Math.sin(d) * 26, d,
+            list.push(new WichtelKonfetti(mx + Math.cos(d) * WIC_STORM_FROM, my + Math.sin(d) * WIC_STORM_FROM, d,
                 randRange(WIC_BOSS_BOLT_SP * 0.88, WIC_BOSS_BOLT_SP * 1.16), 1));
         }
         WichtelArt.burst(mx + this.face * 26, my - 10, WichtelCfg.confetti, 10, 150, 0.4, { kind: 'star' });
@@ -964,11 +968,10 @@ class BossHeadWichtel extends Enemy {
 
     // Nach grossen Angriffen: Verschnaufpause - und bei wenig Leben wird er schwindelig.
     _afterBig() {
-        this.bigHits++;
         const mx = this.centerX(), my = this.centerY();
         if (this._low()) {
             this._set('dizzy', this.hp <= this.maxHp * 0.2 ? 3.6 : 2.8);
-            WichtelArt.burst(mx, this.y + 10, ['#ffe35a', '#ffffff'], 14, 110, 0.5, { kind: 'star' });
+            WichtelArt.burst(mx, my, ['#ffe35a', '#ffffff'], 14, 110, 0.5, { kind: 'star' });
             return;
         }
         this.cool = 1.4;
@@ -990,7 +993,7 @@ class BossHeadWichtel extends Enemy {
             if (!this.dirs) return;
             const halt = st === 'storm' ? 1 : k;
             for (const d of this.dirs) {
-                LateWorldArt.rays(ctx, c.x, c.y - 10, 1, d, 26, 320, halt, WichtelCfg.confetti[2]);
+                LateWorldArt.rays(ctx, c.x, c.y, 1, d, WIC_STORM_FROM, WIC_STORM_RAY, halt, WichtelCfg.confetti[2]);
             }
             return;
         }
