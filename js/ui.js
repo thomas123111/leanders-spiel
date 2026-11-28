@@ -746,6 +746,7 @@ const UI = {
         ctx.restore();
         ctx.restore();
         if (p.kind === 'coins' || p.kind === 'jewels' || p.kind === 'pp') this._drawPile(ctx, t, age, p.kind, p.n);
+        else if (p.kind === 'skin' && typeof Advent !== 'undefined' && Advent.drawSkin) Advent.drawSkin(ctx, p, age);
         else {
             // Upgrade-Bild(er) springen herein
             const k = Math.min(1, age / 0.45);
