@@ -67,14 +67,14 @@
         g.modeRecords[merkerName(basis, schluessel)] = 1;
     }
 
-    // Eine Welt aus dem, was schon geschafft ist (nie ueber LAST_WORLD hinaus).
+    // Eine Welt aus dem, was schon geschafft ist (nie ueber LAST_WORLD hinaus, nie ein Advents-Platz).
     function weltAus(g, unten) {
         const oben = Math.max(unten || 1, Math.min(LAST_WORLD, (g && g.maxWorldUnlocked) || 1));
-        return bereich(unten || 1, oben);
+        return normaleWelt(bereich(unten || 1, oben));
     }
     function weltAusSaat(g, schluessel) {
         const oben = Math.max(1, Math.min(LAST_WORLD, (g && g.maxWorldUnlocked) || 1));
-        return 1 + (saat(schluessel) % oben);
+        return normaleWelt(1 + (saat(schluessel) % oben));
     }
 
     // Gegner, die Mark von sich aus verfolgen (alle aus den Welten, also wirklich vorhanden).

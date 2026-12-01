@@ -224,7 +224,8 @@ const Modes = {
         }
         Game.levelMirror = !!o.spiegel;
         Modes.keepNextWorldStart = true;
-        try { Game.startWorld(clamp(+o.welt || 1, 1, LAST_WORLD)); }
+        // normaleWelt(): ein Modus landet nie auf einem Advents-Platz 66 bis 69
+        try { Game.startWorld(normaleWelt(clamp(+o.welt || 1, 1, LAST_WORLD))); }
         finally {
             Modes.keepNextWorldStart = false;
             Game.levelMirror = false;

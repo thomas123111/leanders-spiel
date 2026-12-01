@@ -14,7 +14,8 @@ const ModiB = {
     // Welt für einen Modus: höchstens die Welt, die man selbst schon erreicht hat -
     // kein Modus schickt ein Kind in eine Welt, die ihm eigentlich noch fremd ist.
     welt(g, ziel) {
-        return clamp(Math.min(ziel, (g && g.maxWorldUnlocked) || 1), 1, LAST_WORLD);
+        // nie ein Advents-Platz (66 bis 69) – Modi spielen normale Welten
+        return normaleWelt(clamp(Math.min(ziel, (g && g.maxWorldUnlocked) || 1), 1, LAST_WORLD));
     },
 
     // Größe der Gegner (Riesen- und Winzigmodus): Hitbox und Zeichnung wachsen zusammen,

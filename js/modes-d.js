@@ -754,8 +754,8 @@ registerMode({
     wertung: 'punkte',
     start(g) {
         ModiD.chaos = null;
-        const hoch = clamp(+g.maxWorldUnlocked || 8, 8, LAST_WORLD);
-        const welt = clamp(8 + ModiD.wuerfel(Math.max(1, hoch - 7)), 8, LAST_WORLD);
+        const hoch = normaleWelt(clamp(+g.maxWorldUnlocked || 8, 8, LAST_WORLD));
+        const welt = normaleWelt(clamp(8 + ModiD.wuerfel(Math.max(1, hoch - 7)), 8, LAST_WORLD));
         const liste = D4Chaos.verteilen(welt);
         ModiD.chaos = { getroffen: 0, liste, welt };
         Modes.starteWelt({ welt, herzen: 6 });
@@ -779,7 +779,7 @@ registerMode({
     onWorldClear(g) {
         const c = ModiD.chaos;
         D4Chaos.aufraeumen();
-        return Modes.finish({ text: 'Welt ' + (c ? c.welt : '') + ' geschafft - mit geliehenen Extras.',
+        return Modes.finish({ text: weltText(c ? c.welt : 0) + ' geschafft - mit geliehenen Extras.',
             punkte: c ? c.getroffen : 0 });
     },
     drawHud(ctx) {

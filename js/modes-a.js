@@ -21,11 +21,12 @@
 (() => {
     // ── kleine Helfer ──
     const hat = K => (typeof K === 'function' ? K : null);
-    const weltMax = g => clamp((g && g.maxWorldUnlocked) || 1, 1, LAST_WORLD);
+    // Alles davon ist eine NORMALE Welt: die Adventsplätze 66 bis 69 sind für Spielarten nie im Weg.
+    const weltMax = g => normaleWelt(clamp((g && g.maxWorldUnlocked) || 1, 1, LAST_WORLD));
     // Welten, die Mark schon durch hat - die kennt er, deshalb kann man sie auch rennen
-    const weltBekannt = g => clamp(weltMax(g) - 1, 1, LAST_WORLD);
+    const weltBekannt = g => normaleWelt(clamp(weltMax(g) - 1, 1, LAST_WORLD));
     // Die Halle sieht aus wie seine neueste Welt; die Etage dreht das Aussehen durch.
-    const halleWelt = (g, nr) => clamp(1 + ((nr || weltMax(g)) - 1) % weltMax(g), 1, LAST_WORLD);
+    const halleWelt = (g, nr) => normaleWelt(clamp(1 + ((nr || weltMax(g)) - 1) % weltMax(g), 1, LAST_WORLD));
 
     // Der eigene Zustand des laufenden Modus haengt an Modes.run (das Geruest wirft die Runde
     // weg, wenn der Modus endet) - so bleibt kein Zustand aus einer frueheren Runde stehen.
@@ -153,11 +154,12 @@
         const max = eintrag.bekannteWelten ? weltBekannt(Game) : weltMax(Game);
         const farben = ['#ff5d7b', '#69d26a', '#6db8ff', '#ffd23f', '#b26bff', '#4cc9f0'];
         let karten = '';
-        for (let n = 1; n <= max; n++) {
+        // die normalen Welten bis zum freigeschalteten Stand (Adventsplaetze fehlen, wie auf der Weltkarte)
+        for (const n of NORMALE_WELTEN.filter(i => i <= max)) {
             const info = worldInfo(n);
             const zeit = Bestzeit(id, n);
             karten += `<div class="card" style="--a:${farben[n % farben.length]}">
-                <div class="head"><span class="ico">${Modes.sicher(info.emoji)}</span><div><h3>Welt ${n}</h3>
+                <div class="head"><span class="ico">${Modes.sicher(info.emoji)}</span><div><h3>${weltText(n)}</h3>
                 <p>${Modes.sicher(info.name)}</p></div></div>
                 <div class="foot">${zeit !== null ? `<span class="owned">${Modes.sicher(Modes.zeitText(zeit))}</span>`
                     : '<span class="where">noch keine Zeit</span>'}
@@ -183,7 +185,7 @@
                 const eintrag = WAHL_MODI[id];
                 const nr = +btn.dataset.n;
                 if (!eintrag || !(nr >= 1)) return true;
-                eintrag.aufWelt(clamp(nr, 1, LAST_WORLD));
+                eintrag.aufWelt(normaleWelt(clamp(nr, 1, LAST_WORLD)));
                 return true;
             }
             if (act === 'modiawahlzurueck') {
@@ -336,7 +338,7 @@
             const zeit = Modes.zeit();
             const neuWelt = nr ? merkeBestzeit(RENN_ID, nr, zeit) : false;
             const text = neuWelt ? 'Neue Bestzeit in ' + (worldInfo(nr) || {}).name + '!'
-                : (nr ? 'Geschafft! In Welt ' + nr + ' warst du schon mal schneller.' : 'Geschafft!');
+                : (nr ? 'Geschafft! In ' + weltText(nr) + ' warst du schon mal schneller.' : 'Geschafft!');
             return Modes.finish({ text });
         },
         onPlayerDeath() {
@@ -349,7 +351,7 @@
             const alt = nr ? Bestzeit(RENN_ID, nr) : null;
             Modes.hudStatus(ctx, [
                 '⏱️ ' + Modes.zeitText(Modes.zeit()),
-                '🏁 ' + (nr ? 'Welt ' + nr : 'Los geht es!'),
+                '🏁 ' + (nr ? weltText(nr) : 'Los geht es!'),
                 alt !== null ? 'Bestzeit ' + Modes.zeitText(alt) : 'Noch keine Zeit',
             ]);
         },
@@ -552,7 +554,7 @@
             Modes.hudStatus(ctx, [
                 '❤️ Nur ein Herz',
                 '⏱️ ' + Modes.zeitText(Modes.zeit()),
-                '🏁 ' + (nr ? 'Welt ' + nr : 'Los geht es!'),
+                '🏁 ' + (nr ? weltText(nr) : 'Los geht es!'),
             ]);
         },
     });
