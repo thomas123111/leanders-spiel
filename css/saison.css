@@ -14,7 +14,14 @@
 }
 
 /* ── Kopfzeile: Saison, Restzeit, Stufe, Balken, Kaufknöpfe ── */
-#scr-path .ss-ban { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 2px 2px 0; }
+#scr-path .page-head h2 { white-space: nowrap; font-size: clamp(18px, 3vw, 30px); min-width: 0; }
+#scr-path .ss-ban { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: 0 0 auto; padding: 2px 2px 0; }
+/* Kaufknöpfe nie aus dem Bild: zusammen rechts, auf schmalen Schirmen nur Medaille und Preis */
+#scr-path .ss-kauf { display: flex; gap: 6px; margin-left: auto; }
+#scr-path .ss-kauf:empty { display: none; }
+@media (max-width: 900px) {
+    #scr-path .ss-wort, #scr-path .ss-snr { display: none; }
+}
 #scr-path .ss-theme { font: 900 15px var(--font); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #scr-path .ss-theme i { font-style: normal; font-size: 22px; font-family: "Noto Color Emoji"; }
 #scr-path .ss-days {

@@ -325,12 +325,12 @@ const Saison = {
         st.ende = { name: def.name, emoji: geschafft ? '🏆' : def.emoji, titel: geschafft ? def.titel : null,
             geschafft, texte: sammlung.map(x => x.text) };
         if (geschafft && !st.titeln.includes(def.titel)) st.titeln.push(def.titel);
-        // Die nächste Saison fängt bei Stufe 1 an: Bahnen weg, Abholen bei null. Als verbraucht gilt nur,
-        // was diese Saison an Stufen wirklich bezahlt hat - der Rest zählt für die nächste.
+        // Die nächste Saison fängt bei Stufe 1 an (SAISON-SPEZ Abschnitt 1): Bahnen weg, Abholen bei null,
+        // Erfahrung bei null. Nichts wird in die nächste Saison mitgenommen.
         st.saison += 1;
         st.pass = 'bronze';
         for (const b of BAHNEN) st.claimed[b] = 0;
-        st.xpBase = Math.min(this._xp(), st.xpBase + this._erfahrungBis(erreicht));
+        st.xpBase = this._xp();
         if (info.nr === st.saison) {
             this._melden(`Ende der ${def.name}: ${sammlung.length ? sammlung.map(x => x.text).join(' · ') : 'nichts mehr offen'}`);
         }
@@ -418,21 +418,21 @@ const Saison = {
     _banner(info, st) {
         const s = this.schritt();
         const jue = typeof Game !== 'undefined' ? (Game.jewels | 0) : 0;
-        const knopf = (bahn, text) => {
-            const preis = this.preis(bahn), kann = jue >= preis;
+        const knopf = (bahn, emoji, wort) => {
+            const preis = this.preis(bahn), kann = jue >= preis, text = `${emoji} ${wort}`;
             return `<button class="btn small ${bahn === 'gold' ? '' : 'blue'}${kann ? '' : ' gray'}"
                 data-act="sskaufen" data-bahn="${bahn}"${kann ? '' : ' disabled'}
-                aria-label="${text} für ${preis} Juwelen">${text} · 💎 ${preis.toLocaleString('de-DE')}</button>`;
+                aria-label="${text} für ${preis} Juwelen">${emoji}<span class="ss-wort"> ${wort} ·</span> 💎 ${preis.toLocaleString('de-DE')}</button>`;
         };
         const kaufe = st.pass === 'gold' ? ''
-            : (st.pass === 'silber' ? knopf('gold', '🥇 Auf Gold') : knopf('silber', '🥈 Silber') + knopf('gold', '🥇 Gold'));
+            : (st.pass === 'silber' ? knopf('gold', '🥇', 'Auf Gold') : knopf('silber', '🥈', 'Silber') + knopf('gold', '🥇', 'Gold'));
         const fertig = s.n >= SAISON_STUFEN;
         return `<div class="ss-ban">
-            <div class="ss-theme"><i>${info.def.emoji}</i>Saison ${info.nr} · ${info.def.name}</div>
+            <div class="ss-theme"><i>${info.def.emoji}</i><span class="ss-snr">Saison ${info.nr} · </span>${info.def.name}</div>
             <span class="ss-days">noch ${info.tageRestlich} ${info.tageRestlich === 1 ? 'Tag' : 'Tage'}</span>
             <span class="ss-lvl">Stufe ${this.stufeAnzeige()} von ${SAISON_STUFEN}${fertig ? '' : ` · ${s.cur}/${s.need} EP`}</span>
             <span class="ss-bar"><b style="width:${fertig ? 100 : s.pct}%"></b></span>
-            ${kaufe}</div>`;
+            <span class="ss-kauf">${kaufe}</span></div>`;
     },
 
     // ── Der Weg: 50 Stationen, darüber Silber und Gold, Stufe 50 als großer Pokal mit dem Titel ──
