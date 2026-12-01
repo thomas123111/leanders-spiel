@@ -3,7 +3,7 @@
 // Dateien sind über ?v=… versioniert und damit unveränderlich: sie kommen aus dem Speicher, sonst
 // aus dem Netz. So entsteht nie eine Mischung aus alten und neuen Dateien.
 // Bei jedem Update: APP_VERSION hier UND die ?v=-Angaben in index.html gemeinsam erhöhen.
-const APP_VERSION = '9.13.1';
+const APP_VERSION = '9.14.0';
 const CACHE = 'mark-' + APP_VERSION;
 const V = '?v=' + APP_VERSION;
 const CORE = [
@@ -22,7 +22,7 @@ const CORE = [
     './js/shop-felder.js' + V, // Fragezeichen-Felder im Coinshop (eigens genannt, damit die Datei in CORE steht)
     './js/shop-woche.js' + V,  // Wochenangebote in der Wochenbelohnung (eigens genannt, damit die Datei in CORE steht)
     // Jede Datei mit ihrer Endung genannt, damit der Tor-Lauf jede einzelne in CORE nachweisen kann
-    ...['utils.js', 'art.js', 'fx.js', 'data.js', 'sound.js', 'music.js', 'input.js', 'camera.js', 'world.js',
+    ...['utils.js', 'art.js', 'fx.js', 'tageswelten.js', 'data.js', 'sound.js', 'music.js', 'input.js', 'camera.js', 'world.js',
         'weapons.js', 'loot.js', 'entities.js', 'entities2.js', 'pandafreund.js', 'zombie.js', 'butterfly.js',
         'dragon.js', 'werewolf.js', 'angel.js', 'mummy.js', 'firepig.js', 'thunder.js', 'witch.js',
         'bunny.js', 'devil.js', 'alien.js', 'spider.js', 'toad.js', 'dwarf.js', 'treemonster.js', 'golem.js',
