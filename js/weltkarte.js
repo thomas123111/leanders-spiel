@@ -1209,11 +1209,11 @@ const Weltkarte = (function () {
             }
         },
         blitz(x, d) {
-            const akt = Math.sin(TT * 3.1) > 0.985 ? 1 : (Math.sin(TT * 2.3 + 1.4) > 0.99 ? 0.6 : 0);
-            if (!takt) return;
-            c.fillStyle = mitAlpha('#e8f4ff', 0.16 * takt);
+            const blitz = Math.sin(TT * 3.1) > 0.985 ? 1 : (Math.sin(TT * 2.3 + 1.4) > 0.99 ? 0.6 : 0);
+            if (!blitz) return;
+            c.fillStyle = mitAlpha('#e8f4ff', 0.16 * blitz);
             c.fillRect(x - 1, 0, ZW + 2, HH);
-            c.strokeStyle = mitAlpha('#fff6c8', 0.9 * takt); c.lineWidth = 4;
+            c.strokeStyle = mitAlpha('#fff6c8', 0.9 * blitz); c.lineWidth = 4;
             c.beginPath(); c.moveTo(x + ZW * 0.55, HH * 0.16);
             c.lineTo(x + ZW * 0.48, HH * 0.36); c.lineTo(x + ZW * 0.6, HH * 0.36);
             c.lineTo(x + ZW * 0.46, HH * 0.62); c.stroke();
@@ -1642,6 +1642,7 @@ const Weltkarte = (function () {
         const w = Math.max(1, Math.round(rechteck.width));
         const h = Math.max(1, Math.round(rechteck.height));
         const takt = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+        if (w < 2 || h < 2) return false;       // unsichtbare Flaeche: nichts umstellen, nichts loeschen
         if (w === api.w && h === api.h && takt === api.dpr) return false;
         api.w = w; api.h = h; api.dpr = takt;
         api.cv.width = Math.round(w * takt); api.cv.height = Math.round(h * takt);
@@ -1665,7 +1666,7 @@ const Weltkarte = (function () {
 
     function schleife(zeit) {
         api.raf = 0;
-        if (!api.screen || (typeof UI !== 'undefined' && UI.current && UI.current !== 'worlds')) return;
+        if (!api.screen || !api.screen.classList.contains('show')) return;
         TT = (zeit || 0) / 1000;
         if (!api.drag && Math.abs(api.tempo) > 30) {
             setOff(api.off + api.tempo / 60);
