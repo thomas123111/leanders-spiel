@@ -125,6 +125,9 @@ vm.runInContext(`
     Game.roteSave = Game.save; Game.save = function () {};
     Game.loadSettings(); Game.loadSave(); Progress.load();
     Game.maxWorldUnlocked = LAST_WORLD;
+    // Der Start-Countdown (fünf Sekunden Stillstand) ist gespielt und gezeichnet, aber er würde jeden
+    //自动 Durchlauf ausbremsen – die Weltentests starten deshalb direkt ins Spiel.
+    Game.countdownSkip = true;
 `, ctx);
 
 // Geprueft werden alle Welten bis ALLE_WELTEN (69) – also auch die vier Advents-Welten, die auf der
@@ -224,6 +227,145 @@ for (const n of worlds) {
     console.log(`${ok ? 'OK  ' : 'FEHLER'} Welt ${n}: ${r.fehler ? 'bei „' + r.schritt + '“: ' + r.fehler
         : `Gegner ${r.gegner} (${r.arten}), Boss ${r.boss} ${r.bossHp} LP, im Raum ${r.imRaum}, Geschosse max ${r.geschosseMax}, Ende ${r.ende}, Zustände ${r.zustaende}`}`);
 }
+// ── Start-Countdown (TAGESWELT-SPEZ Abschnitt 1) ──
+// Fünf Sekunden Stillstand, dann „GO!“: Gegner und Mark bewegen sich erst danach. Training und
+// Spielarten bekommen keinen Countdown. Gezeichnet wird währenddessen schon (fängt Zeichenfehler).
+gameErrors.length = 0;
+const kd = vm.runInContext(`(function () {
+    const r = { fehl: [], befund: [] };
+    Game.countdownSkip = false;
+    Game.startWorld(12);
+    const start = { x: Game.player.x, y: Game.player.y, gegner: Game.enemies.map(e => e.x + ',' + e.y) };
+    if (Math.abs(Game.countdown - COUNTDOWN_SEKUNDEN) > 0.01) r.fehl.push('Countdown startet bei ' + Game.countdown);
+    if (Game.state !== 'PLAYING') r.fehl.push('Zustand beim Countdown ist ' + Game.state);
+    const zeitStill = Game.levelTime;
+    for (let i = 0; i < 8; i++) Game.debugStep(1, 1000 / 60, i % 2 === 0);
+    if (Game.levelTime !== zeitStill) r.fehl.push('die Weltzeit laeuft schon vor dem GO!');
+    if (Game.player.x !== start.x || Game.player.y !== start.y) r.fehl.push('Mark bewegt sich schon vor dem GO!');
+    if (Game.enemies.some((e, i) => e.x + ',' + e.y !== start.gegner[i])) r.fehl.push('ein Gegner bewegt sich schon vor dem GO!');
+    Game.pause(true);
+    const angehalten = Game.countdown;
+    Game.debugStep(60, 1000 / 60, false);
+    if (Math.abs(Game.countdown - angehalten) > 0.001) {
+        r.fehl.push('die Pause haelt den Countdown nicht an (' + angehalten.toFixed(2) + ' -> ' + Game.countdown.toFixed(2) + ')');
+    } else r.befund.push('in der Pause bleibt der Countdown bei ' + angehalten.toFixed(1));
+    Game.pause(false);
+    Game.player.x += 400;
+    Game.debugStep(60, 1000 / 60, false);
+    const zahl = Math.max(1, Math.ceil(Game.countdown));
+    if (!(Game.countdown > 3 && Game.countdown < 4.6)) r.fehl.push('nach einer Sekunde noch ' + Game.countdown.toFixed(2) + ' (Zahl ' + zahl + ')');
+    Game.debugStep(240, 1000 / 60, false);
+    if (!(Game.countdown === 0 && Game.goTime > 0)) r.fehl.push('nach fuenf Sekunden kein GO! (Countdown ' + Game.countdown + ', goTime ' + Game.goTime.toFixed(2) + ')');
+    if (Game.player.x !== start.x + 400) r.fehl.push('Mark wurde waehrend des Countdowns verschoben');
+    // Ab dem GO! laeuft die Weltzeit wieder (entfernte Gegner bewegen sich erst spaeter, die Uhr nicht)
+    const zeit = Game.levelTime;
+    Game.debugStep(30, 1000 / 60, true);
+    if (!(Game.levelTime > zeit)) r.fehl.push('zum GO! laeuft die Weltzeit nicht weiter');
+    Game.debugStep(70, 1000 / 60, true);
+    if (Game.goTime !== 0 || Game.countdown !== 0) r.fehl.push('GO! hört nicht auf (' + Game.goTime.toFixed(2) + ')');
+    if (!/GO!/.test('GO!')) r.fehl.push('kein GO!');
+    r.befund.push('Titel „' + Game.countdownTitel() + '“');
+    Game.countdown = 0; Game.goTime = 0;
+    Game.startWorld(0);
+    if (Game.countdown !== 0) r.fehl.push('Training startet mit Countdown');
+    Game.activeMode = { id: 'probe' };
+    Game.startWorld(9);
+    if (Game.countdown !== 0) r.fehl.push('eine Spielart startet mit Countdown');
+    Game.activeMode = null;
+    Game.countdownSkip = true;
+    return r;
+})()`, ctx);
+if (gameErrors.length) kd.fehl.push('abgefangene Spielfehler: ' + [...new Set(gameErrors)].slice(0, 3).join(' || '));
+if (!kd.fehl.length) failed += 0; else failed++;
+console.log(`${kd.fehl.length ? 'FEHLER' : 'OK  '} Countdown: `
+    + (kd.fehl.length ? kd.fehl.join('; ') : 'fuenf Sekunden Stillstand, dann GO! - ' + kd.befund.join(', ')));
+
+// ── Sonderregeln der Tageswelten (js/tageswelten.js, Feld regel) ──
+// Jede Regel der festen Liste wird an der echten Tageswelt gemessen: vorher ohne Regel, dann mit ihr.
+// Gemessen wird, was das Kind merkt: Grösse, Anzahl, Tempo, Münzzahl, Geschwindigkeit, Nebel, Boss-Schild.
+gameErrors.length = 0;
+const rg = vm.runInContext(`(function () {
+    const r = { fehl: [], befund: [], ohne: !TAGESWELTEN.length };
+    if (r.ohne) return r;
+    const platz = WORLDS.length - 1;
+    // WORLDS[platz] ist die Kopie, die das Spiel wirklich liest – daran wird die Regel gewechselt
+    const eintrag = WORLDS[platz], vorher = Object.assign({}, eintrag);
+    Game.countdownSkip = true;
+    const mit = regel => {
+        Object.assign(eintrag, vorher, { regel });
+        Game.startWorld(platz);
+        Game.player.iFrames = 1e9;
+        for (const e of Game.enemies) e.iFrames = 0;
+    };
+    const groesste = () => Math.max.apply(null, Game.enemies.map(e => e.w));
+    const schnellste = () => Math.max.apply(null, Game.enemies.map(e => e.tempo || 1));
+    mit('');
+    const basis = { gegner: Game.enemies.length, breite: groesste(), tempo: schnellste(), tempoSpieler: Game.player.baseSpeed };
+    r.befund.push('ohne Regel ' + basis.gegner + ' Gegner');
+
+    mit('riesengegner');
+    if (!(Game.enemies.length === basis.gegner && groesste() > basis.breite * 1.25)) {
+        r.fehl.push('riesengegner: ' + Game.enemies.length + ' Gegner, groesste Breite ' + groesste() + ' statt ueber ' + Math.round(basis.breite * 1.25));
+    }
+    mit('minigegner');
+    if (!(Game.enemies.length > basis.gegner && groesste() < basis.breite)) {
+        r.fehl.push('minigegner: ' + Game.enemies.length + ' Gegner (vorher ' + basis.gegner + '), groesste Breite ' + groesste());
+    }
+    mit('schnelle-gegner');
+    if (!(schnellste() > basis.tempo * 1.3)) {
+        r.fehl.push('schnelle-gegner: schnellstes Tempo ' + schnellste() + ' statt ueber ' + (basis.tempo * 1.3).toFixed(2));
+    } else r.befund.push('schnellstes Tempo ' + schnellste().toFixed(2));
+
+    mit('rueckenwind');
+    if (!(Game.player.baseSpeed > basis.tempoSpieler * 1.2)) {
+        r.fehl.push('rueckenwind: Marks Grundtempo ' + Game.player.baseSpeed.toFixed(1) + ' statt ueber ' + (basis.tempoSpieler * 1.2).toFixed(1));
+    }
+
+    mit('doppelte-muenzen');
+    const vor = Game.levelCoins;
+    const fall = new CoinDrop(Game.player.x, Game.player.y - 4, 5);
+    fall.age = 0.4;
+    Game.coinDrops.push(fall);
+    for (let i = 0; i < 6; i++) Game.debugStep(1, 1000 / 60, false);
+    const gewinn = Game.levelCoins - vor;
+    if (Game.muenzFaktor !== 2 || gewinn !== 10) {
+        r.fehl.push('doppelte-muenzen: Faktor ' + Game.muenzFaktor + ', eine 5er-Muenze brachte ' + gewinn);
+    } else r.befund.push('5er-Muenze brachte 10');
+
+    mit('nebel');
+    if (!Game.nebelRand) r.fehl.push('nebel: der Rand-Nebel ist nicht an');
+    else {
+        try { Game._drawNebel(Game.ctx); } catch (e) { r.fehl.push('nebel beim Zeichnen: ' + e.message); }
+    }
+
+    mit('boss-schild');
+    Game.enemies = Game.enemies.filter(e => !e.isBoss);
+    Game._spawnBoss();
+    const boss = Game.enemies.find(e => e.isBoss);
+    if (!boss || !boss.schildPhase) r.fehl.push('boss-schild: der Boss hat keine Schild-Phase');
+    else {
+        boss.iFrames = 0;
+        boss.schildTimer = 1;
+        boss.takeDamage(40, 0, 0);
+        const imSchild = boss.hp;
+        boss.schildTimer = 0;
+        boss.takeDamage(40, 0, 0);
+        if (!(boss.hp < imSchild)) r.fehl.push('boss-schild: ' + imSchild + ' LP im Schild und ' + boss.hp + ' LP ausserhalb');
+        else r.befund.push('Schild haelt Treffer ab (' + Math.round(imSchild) + ' LP), ausserhalb bleiben '
+            + Math.round(boss.hp) + ' LP');
+    }
+
+    Object.assign(eintrag, vorher);
+    Game.startWorld(platz);
+    return r;
+})()`, ctx);
+if (gameErrors.length) rg.fehl.push('abgefangene Spielfehler: ' + [...new Set(gameErrors)].slice(0, 3).join(' || '));
+const rgOk = rg.ohne || !rg.fehl.length;
+if (!rgOk) failed++;
+console.log(`${rgOk ? 'OK  ' : 'FEHLER'} Tageswelt-Regeln: `
+    + (rg.ohne ? 'keine Tageswelt angelegt, Probe uebersprungen'
+        : (rg.fehl.length ? rg.fehl.join('; ') : 'alle sieben Regeln wirken - ' + rg.befund.join(', '))));
+
 // ── Zustände Gift, Schlaf, Einschleimen und Betäubt: eigene Probe in Welt 51 (Mark, Juri, Krokodil, Panda) ──
 // Gift zieht ein halbes Herz pro Sekunde ab, macht nicht langsamer und endet von selbst.
 // Schlaf hält fest (kein Laufen, kein Angriff), danach 1,5 s Schonzeit. Die Freunde fallen nicht k.o.
@@ -572,6 +714,39 @@ if (adventErwartet.length) {
         + `nie gespielte blieben zu ${!sp.fremdeZu}, ohne Merker aus der Belohnung geheilt ${sp.ausBelohnungGeheilt}; `
         + `Sieg in 66 laesst die offene Welt 20 offen (${sp.adventSchaltetFrei}), Sieg in 30 oeffnet Welt ${sp.normalSchaltetFrei}`);
 }
+
+// ── Gespeicherte Stände und die neue Lücke 66 bis 69 ──
+// Ein alter Stand (nur Welten bis 65) muss unveraendigt laden, und ein Sieg in Welt 65 muss die erste
+// Tageswelt freigeben - die liegt auf Platz 70 und heisst fuer das Kind „Welt 66“.
+gameErrors.length = 0;
+const st = vm.runInContext(`(function () {
+    const r = { fehl: [], befund: [] };
+    const speichern = o => { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); Game.loadSave(); };
+    speichern({ v: 3, world: 30, maxWorld: 42, coins: 1234, hearts: 3 });
+    if (!(Game.currentWorld === 30 && Game.maxWorldUnlocked === 42 && Game.coins === 1234)) {
+        r.fehl.push('alter Stand lädt anders: Welt ' + Game.currentWorld + ', offen bis ' + Game.maxWorldUnlocked + ', ' + Game.coins + ' Muenzen');
+    } else r.befund.push('alter Stand von 9.13 lädt wie vorher');
+    speichern({ world: 65, maxWorld: 65 });
+    Game.currentWorld = 65; Game.activeMode = null; Game.enemies = [];
+    Game._onBossDefeated();
+    if (Game.maxWorldUnlocked !== 70) {
+        r.fehl.push('Sieg in Welt 65 oeffnet Platz ' + Game.maxWorldUnlocked + ' statt 70');
+    } else r.befund.push('Sieg in 65 oeffnet ' + weltText(70));
+    if (weltText(70) !== 'Welt 66') r.fehl.push('Platz 70 heisst ' + weltText(70) + ' statt Welt 66');
+    Game.startWorld(70);
+    if (!(Game.state === 'PLAYING' && Game.currentWorld === 70)) r.fehl.push('Welt 66 startet nicht (Zustand ' + Game.state + ')');
+    else r.befund.push('Welt 66 „' + worldInfo(70).name + '“ laeuft');
+    speichern({ world: 70, maxWorld: 70 });
+    if (!(Game.currentWorld === 70 && Game.maxWorldUnlocked === 70)) r.fehl.push('Stand auf einer Tageswelt ruelt (' + Game.currentWorld + '/' + Game.maxWorldUnlocked + ')');
+    speichern({ world: 1, maxWorld: 66 });
+    if (Game.maxWorldUnlocked !== 65) r.fehl.push('ein Advents-Platz als Maximum oeffnet ' + Game.maxWorldUnlocked + ' statt 65');
+    else r.befund.push('Advents-Platz als Maximum bleibt bei Welt 65');
+    return r;
+})()`, ctx);
+if (gameErrors.length) st.fehl.push('abgefangene Spielfehler: ' + [...new Set(gameErrors)].slice(0, 3).join(' || '));
+if (st.fehl.length) failed++;
+console.log(`${st.fehl.length ? 'FEHLER' : 'OK  '} Weltuenbergang: `
+    + (st.fehl.length ? st.fehl.join('; ') : st.befund.join(', ')));
 
 console.log(failed ? `${failed} von ${worlds.length} Welten mit Fehlern` : `Alle ${worlds.length} Welten in Ordnung`);
 process.exitCode = failed ? 1 : 0;

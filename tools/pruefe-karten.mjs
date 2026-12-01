@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runs = Number(process.argv[2] || 200);
-const src = ['js/utils.js', 'js/world.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+// data.js und tageswelten.js kommen dazu: die Karten der Tageswelten entstehen erst aus ihren Plätzen.
+const src = ['js/utils.js', 'js/tageswelten.js', 'js/data.js', 'js/world.js']
+    .map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const names = ['TUTORIAL_LEVEL', 'WORLD1_LEVEL', 'WORLD2_LEVEL', 'WORLD3_LEVEL', 'WORLD4_LEVEL', 'WORLD5_LEVEL',
     'WORLD6_LEVEL', 'WORLD7_LEVEL', 'WORLD8_LEVEL', 'W9', 'W10', 'WORLD11_LEVEL', 'WORLD12_LEVEL',
     'WORLD13_LEVEL', 'WORLD14_LEVEL', 'WORLD15_LEVEL', 'WORLD16_LEVEL', 'WORLD17_LEVEL', 'WORLD18_LEVEL',
@@ -22,12 +24,18 @@ const names = ['TUTORIAL_LEVEL', 'WORLD1_LEVEL', 'WORLD2_LEVEL', 'WORLD3_LEVEL',
     'WORLD66_LEVEL', 'WORLD67_LEVEL', 'WORLD68_LEVEL', 'WORLD69_LEVEL'];
 
 const fails = {};
+let gesamt = names.length;
+let ctxAnzahl = 0;
 for (let run = 0; run < runs; run++) {
     const ctx = { Math, console };
     vm.createContext(ctx);
     vm.runInContext(src + `
         var W9 = generateLevel(50, 48, 14, 909), W10 = generateLevel(52, 48, 14, 1010);
-        var __levels = [${names.join(',')}];
+        var __tages = (typeof WORLDS === 'undefined' ? [] : WORLDS)
+            .map((w, i) => (w && w.theme === 'tageswelt') ? i : -1).filter(i => i > 0)
+            .map(i => tagesweltLevel(i));
+        var __levels = [${names.join(',')}].concat(__tages);
+        var __anzahl = __levels.length;
         var __check = (map, i) => {
             const probs = [];
             const s = findTile(map, TILE_SPAWN);
@@ -51,6 +59,7 @@ for (let run = 0; run < runs; run++) {
         };
         var __result = __levels.map((m, i) => __check(m, i));
     `, ctx);
+    ctxAnzahl = ctx.__anzahl || ctxAnzahl;
     ctx.__result.forEach((probs, i) => {
         for (const p of probs) {
             const key = `Welt ${i}: ${p}`;
@@ -59,6 +68,7 @@ for (let run = 0; run < runs; run++) {
     });
 }
 const keys = Object.keys(fails);
-if (!keys.length) console.log(`OK – alle ${names.length} Karten in ${runs} Durchläufen in Ordnung.`);
+gesamt = Math.max(gesamt, ctxAnzahl);
+if (!keys.length) console.log(`OK – alle ${gesamt} Karten in ${runs} Durchläufen in Ordnung.`);
 else for (const k of keys) console.log(`${k}  (${fails[k]} von ${runs})`);
 process.exitCode = keys.length ? 1 : 0;
