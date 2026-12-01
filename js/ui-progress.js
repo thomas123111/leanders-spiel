@@ -11,7 +11,8 @@ const UIProgress = {
             <button class="pg-round" data-act="${act}" aria-label="${label}">${icon}${n ? `<b class="pg-badge">${n > 99 ? '99' : n}</b>` : ''}</button>
             <span class="pg-rlab">${label}</span></span>`;
         // Zahl am Power-Pfad-Knopf: seit 9.13.0 alles, was im Saisonpass abholbar ist (alle Bahnen).
-        const pfad = typeof Saison !== 'undefined' && Saison.abholbar ? Saison.abholbar() : Progress.pathClaimable();
+        const pfad = typeof Saison !== 'undefined' && Saison.abholbar
+            ? Saison.abholbar() : Math.max(0, Progress.pathClaimable());
         return `<div class="pg-side">
             ${b('quests', '📜', 'Quests', Progress.claimableQuests())}
             ${b('path', '🛤️', 'Power-Pfad', pfad)}

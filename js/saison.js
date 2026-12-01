@@ -120,7 +120,12 @@ const Saison = {
         try {
             const info = this.info();
             let geändert = false;
-            if (info.nr > st.saison) { this._abschluss(st, info); geändert = true; }
+            // Liegen mehrere Saisonen zurück (z. B. im Urlaub), wird eine nach der anderen abgewickelt -
+            // sonst verschmelzen sie zu einer und die mittlere fällt samt Belohnungen und Titel weg.
+            for (let sicher = 0; info.nr > st.saison && sicher < 400; sicher++) {
+                this._abschluss(st, info);
+                geändert = true;
+            }
             if (!st.uebertragen) { this._uebertrag(st); geändert = true; }
             if (geändert) this._sichern();
         } finally {
@@ -135,6 +140,8 @@ const Saison = {
     // Saison-Erfahrung = Lebens-Erfahrung seit Saisonbeginn (Progress.xp selbst bleibt, wie es ist).
     erfahrung() { return Math.max(0, this._xp() - this.zustand().xpBase); },
     // So viele Stufen sind mit dieser Erfahrung erreicht (Kosten wie bisher: pathCost(n)).
+    // So viel Erfahrung haben n Stufen zusammen gekostet (dieselben Kosten wie im alten Pfad).
+    _erfahrungBis(n) { let t = 0; for (let i = 1; i <= Math.min(SAISON_STUFEN, n); i++) t += pathCost(i); return t; },
     stufeFuer(xp) {
         let n = 0, sum = 0;
         while (n < SAISON_STUFEN) { const k = pathCost(n + 1); if (xp < sum + k) break; sum += k; n++; }
@@ -207,8 +214,12 @@ const Saison = {
                 out.name = u.name;
                 if (typeof Progress !== 'undefined' && Progress.grant) Progress.grant({ upgrade: u.id });
             } else {
+                // Gar kein Extra mehr offen: Juwelen als Ersatz. Weil zu keinem Eintrag mehr eine Figur
+                // gehört, zahlt die Stufe das teuerste Extra überhaupt (850 für Mark) - keiner verliert.
                 out.juwelenErsatz = true;
-                out.jewels = (out.jewels | 0) + (typeof upgradePrice === 'function' ? upgradePrice({ figur: 'mark' }) : 0);
+                const preise = ['mark', 'juri', 'croc', 'panda']
+                    .map(f => (typeof upgradePrice === 'function' ? upgradePrice({ figur: f }) : 0));
+                out.jewels = (out.jewels | 0) + Math.max(0, ...preise);
             }
             delete out.upgrade;
         }
@@ -292,6 +303,9 @@ const Saison = {
         if (typeof Game === 'undefined' || !Game._spendJewels || !Game._spendJewels(preis)) return false;
         st.pass = bahn;
         this._sichern();
+        // Die Juwelen sind weg - beides zusammen sichern, sonst hilft ein Abbruch ohne pagehide
+        // und der Pass ist zweimal zu haben (dieselbe Regel wie beim Extra-Kauf in js/upgrades.js).
+        if (typeof Game !== 'undefined' && Game.save) Game.save();
         return true;
     },
 
@@ -311,12 +325,15 @@ const Saison = {
         st.ende = { name: def.name, emoji: geschafft ? '🏆' : def.emoji, titel: geschafft ? def.titel : null,
             geschafft, texte: sammlung.map(x => x.text) };
         if (geschafft && !st.titeln.includes(def.titel)) st.titeln.push(def.titel);
-        // die neue Saison fängt bei Stufe 1 an: Bahnen weg, Abholen bei null, Basiserfahrung jetzt
-        st.saison = info.nr;
+        // Die nächste Saison fängt bei Stufe 1 an: Bahnen weg, Abholen bei null. Als verbraucht gilt nur,
+        // was diese Saison an Stufen wirklich bezahlt hat - der Rest zählt für die nächste.
+        st.saison += 1;
         st.pass = 'bronze';
         for (const b of BAHNEN) st.claimed[b] = 0;
-        st.xpBase = this._xp();
-        this._melden(`Ende der ${def.name}: ${sammlung.length ? sammlung.map(x => x.text).join(' · ') : 'nichts mehr offen'}`);
+        st.xpBase = Math.min(this._xp(), st.xpBase + this._erfahrungBis(erreicht));
+        if (info.nr === st.saison) {
+            this._melden(`Ende der ${def.name}: ${sammlung.length ? sammlung.map(x => x.text).join(' · ') : 'nichts mehr offen'}`);
+        }
         return st;
     },
     // Übergang vom alten Power-Pfad: erreichte, aber nicht abgeholte Belohnungen - einmal, mit Meldung.
@@ -620,23 +637,25 @@ const Saison = {
             UI._starTier = 3;
             UI._starPages = seiten;
             UI._starPage = 0;
-            UI._starReturn = () => { this._kopf = null; this._berge(rest); };
+            UI._starReturn = () => { this._kopf = null; this._berge(items, kopf); };
             UI.renderStarReward();
             return;
         }
-        this._berge(rest, kopf);
+        this._berge(items, kopf);
     },
     // Glücksboxen, Böse Sterne und Geschenke haben keinen Berg auf den Belohnungsseiten (js/ui-box.js zeigt
     // nur Münzen, Juwelen und Powerpunkte) - deshalb kurzer Hinweis, damit nichts ungefragt verschwindet.
     _sonst(items) {
-        let box = 0, sterne = 0, geschenk = 0;
+        let box = 0, sterne = 0, geschenk = 0, titel = null;
         for (const r of items || []) {
             if (!r) continue;
             if (r.box !== undefined && r.box !== null) box++;
             if (r.stars) sterne += r.stars;
             if (r.gift) geschenk += r.gift;
+            if (r.titel) titel = r.titel;
         }
         const out = [];
+        if (titel) out.push('🏆 Titel ' + titel);
         if (box) out.push(box + (box === 1 ? ' Glücksbox' : ' Glücksboxen'));
         if (sterne) out.push(sterne + (sterne === 1 ? ' Böser Stern' : ' Böse Sterne'));
         if (geschenk) out.push(geschenk + (geschenk === 1 ? ' Geschenk' : ' Geschenke'));
@@ -658,13 +677,15 @@ const Saison = {
         if (punkte) out.push({ pp: punkte });
         return out;
     },
-    _berge(rest, kopf) {
-        const sonst = this._sonst(rest);
+    // items = die ganzen Belohnungen dieser Abholung: für die Berge nur Münzen/Juwelen/Powerpunkte,
+    // für die kurze Meldung alles, was dort nicht gezeigt wird (Boxen, Sterne, Geschenke, Titel).
+    _berge(items, kopf) {
+        const sonst = this._sonst(items);
         if (sonst.length) this._melden('dazu: ' + sonst.join(' · '));
-        const berge = this._zusammen(rest);
+        const berge = this._zusammen(items);
         if (berge.length && typeof BoxUI !== 'undefined' && BoxUI.showRewards
             && BoxUI.showRewards(berge, () => this.zeige('pfad'), { head: kopf || 'Saisonpass' })) return;
-        const texte = this._sammeln(rest).map(x => x.text);
+        const texte = this._sammeln(items).map(x => x.text);
         if (texte.length) this._melden(texte.join(' · '));
         this.zeige('pfad');
     },
