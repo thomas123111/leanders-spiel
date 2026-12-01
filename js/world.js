@@ -1158,7 +1158,7 @@ class World {
     }
 
     // Die schwebenden Emojis einer Tageswelt: über dem Boden, hinter allen Figuren (Game.render).
-    // Kein shadowBlur und kein ctx.filter – halb durchsichtig genügt, mehr verlangt der Daten-Satz nicht.
+    // Nur halb durchsichtig gezeichnet (Weichzeichner und Bildfilter sind verboten), mehr verlangt der Datensatz nicht.
     drawBackdrop(ctx, camera) {
         const liste = this._schwebend;
         if (!liste || !liste.length) return;

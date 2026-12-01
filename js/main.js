@@ -1267,7 +1267,7 @@ const Game = {
         const zahl = this.countdown > 0 ? String(Math.max(1, Math.ceil(this.countdown))) : 'GO!';
         const groesse = clamp(h * 0.34, 42, 132);
         const titelGroesse = clamp(w * 0.036, 12, 22);
-        // Kein shadowBlur und kein filter: Schatten als versetzte zweite Schrift, Kontur über strokeText
+        // Weichzeichner ist verboten: Schatten als versetzte zweite Schrift, Kontur über strokeText
         Art.text(ctx, this.countdownTitel(), w / 2 + 2, h * 0.15 + 2,
             { size: titelGroesse, color: 'rgba(8,4,20,0.55)', lineWidth: titelGroesse * 0.34 });
         Art.text(ctx, this.countdownTitel(), w / 2, h * 0.15,
@@ -1303,7 +1303,7 @@ const Game = {
         }
     },
 
-    // Nebel am Rand (Sonderregel): weicher Saum um den Bildschirm, vier Verläufe ohne ctx.filter
+    // Nebel am Rand (Sonderregel): weicher Saum aus vier Verläufen, kein Bildfilter
     _drawNebel(ctx) {
         const w = this.viewW, h = this.viewH;
         const band = Math.max(44, Math.min(w, h) * 0.24);
