@@ -929,12 +929,15 @@ const Game = {
         // p = Anteil je Art (Münzen, Juwelen, Upgrade); ups = mögliche Upgrades dieser Seltenheit
         const ALL_UPS = ['unlockedTripleShot', 'unlockedShadowCaster', 'unlockedGamerPistol', 'unlockedFruitUpgrades'];
         const rewards = [
-            { coins: [5, 30], jewels: [5, 5], p: [0.95, 0.05, 0] },                          // Selten
-            { coins: [5, 100], jewels: [5, 15], p: [0.6, 0.25, 0.15], ups: ALL_UPS.slice(0, 1) }, // Superselten
-            { coins: [5, 250], jewels: [5, 50], p: [0.5, 0.3, 0.2], ups: ALL_UPS.slice(0, 2) },   // Episch
-            { coins: [5, 450], jewels: [5, 100], p: [0.5, 0.3, 0.2], ups: ALL_UPS.slice(0, 3) },  // Mythisch
-            { coins: [5, 1000], p: [0.7, 0, 0.3], ups: ALL_UPS },                                // Legendär
-            { coins: [5, 1500], jewels: [5, 250], p: [0.45, 0.35, 0.2], ups: ALL_UPS },           // Ultralegendär
+            // Mehr Juwelen (Wunsch von Leander, 01.12.2026): öfter Juwelen und größere Mengen. Ein gekaufter Stern
+            // bringt im Mittel etwa 17 Juwelen und 28 Münzen, ein Geschenk etwa 20 Juwelen und 36 Münzen -
+            // beides bleibt unter seinem Preis (Stern 100 Juwelen, Geschenk 350 Münzen).
+            { coins: [5, 30], jewels: [5, 20], p: [0.8, 0.2, 0] },                            // Selten
+            { coins: [5, 100], jewels: [10, 40], p: [0.45, 0.4, 0.15], ups: ALL_UPS.slice(0, 1) }, // Superselten
+            { coins: [5, 250], jewels: [10, 100], p: [0.35, 0.45, 0.2], ups: ALL_UPS.slice(0, 2) }, // Episch
+            { coins: [5, 450], jewels: [20, 200], p: [0.35, 0.45, 0.2], ups: ALL_UPS.slice(0, 3) }, // Mythisch
+            { coins: [5, 1000], jewels: [50, 400], p: [0.4, 0.3, 0.3], ups: ALL_UPS },             // Legendär
+            { coins: [5, 1500], jewels: [50, 500], p: [0.3, 0.5, 0.2], ups: ALL_UPS },             // Ultralegendär
         ];
         const r = rewards[Math.min(tier, rewards.length - 1)];
         const res = { tier, coins: 0, jewels: 0, upgrades: [], owned: null };

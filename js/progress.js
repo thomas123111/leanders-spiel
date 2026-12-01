@@ -621,8 +621,9 @@ const Progress = {
         for (let i = 0; i < n; i++) {
             const x = Math.random();
             let it;
-            if (x < 0.04 + tier * 0.01) it = { jewels: round5(5 + Math.random() * (5 + tier * 5)) };       // selten
-            else if (x < 0.07 + tier * 0.02) it = Math.random() < 0.5                                       // bisher: ein böser Teil
+            // Mehr Juwelen (Wunsch von Leander, 01.12.2026): dreimal so oft, doppelt so viel
+            if (x < 0.12 + tier * 0.03) it = { jewels: round5(10 + Math.random() * (10 + tier * 10)) };
+            else if (x < 0.15 + tier * 0.04) it = Math.random() < 0.5                                       // bisher: ein böser Teil
                 ? { coins: round5((15 + Math.random() * 45) * (1 + tier * 0.5)) }
                 : { pp: round5((8 + Math.random() * 17) * (1 + tier * 0.35)) };
             else if (x < 0.5) it = { pp: round5((8 + Math.random() * 17) * (1 + tier * 0.35)) };
