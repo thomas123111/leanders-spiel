@@ -25,7 +25,8 @@ const HUD = {
     },
 
     update(dt) {
-        if (this._worldBanner > 0) this._worldBanner -= dt;
+        // Der Start-Countdown läuft zuerst: bis zu seinem „GO!“ wartet das Welt-Band
+        if (this._worldBanner > 0 && !(typeof Game !== 'undefined' && Game.countdown > 0)) this._worldBanner -= dt;
         if (this._toast) {
             this._toast.time -= dt;
             if (this._toast.time <= 0) this._toast = null;
@@ -269,10 +270,11 @@ const HUD = {
 
     _drawBanner(ctx, game, w, h) {
         if (this._worldBanner <= 0 || game.state !== 'PLAYING') return;
+        if (game.countdown > 0 || game.goTime > 0) return;   // erst das Countdown-Bild, dann das Band
         const t = this._worldBanner;
         const a = Math.min(1, t / 0.6, (3.2 - t) / 0.3);
         const info = worldInfo(game.currentWorld);
-        const title = game.currentWorld === 0 ? 'Training' : 'Welt ' + game.currentWorld;
+        const title = weltText(game.currentWorld);
         ctx.save();
         ctx.globalAlpha = clamp(a, 0, 1);
         const y = h * 0.3;

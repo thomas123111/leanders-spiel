@@ -129,7 +129,7 @@
             if (kind !== 'over') {
                 return (adventWeiter(g)
                     ? '<button class="btn big green pulse" data-act="endadvent">Weiter ▶ Advent</button>'
-                    : (g.currentWorld < LAST_WORLD
+                    : (hatWeitereWelt(g.currentWorld)
                         ? '<button class="btn big green pulse" data-act="endnext">Nächstes Level ▶</button>' : ''))
                     + '<button class="btn big gray" data-act="endleave">Verlassen</button>';
             }
@@ -140,7 +140,7 @@
         subText(kind, info) {
             const g = Game;
             if (kind === 'win') return 'Alle Welten geschafft! Du bist ein echter Held!';
-            let t = 'Welt ' + g.currentWorld + ' · ' + info.name;
+            let t = weltText(g.currentWorld) + ' · ' + info.name;
             if (kind !== 'over' && info.boss) t += ' · ' + info.boss + ' besiegt!';
             return t;
         },

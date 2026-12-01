@@ -203,7 +203,8 @@ const UI = {
                 <div class="num">ZUFALL</div><div class="emoji">🎲</div>
                 <div class="name">Überrasch mich!</div><div class="boss">eine freie Welt</div>
                 <div class="reward">?</div></button>`;
-        for (let i = 1; i <= LAST_WORLD; i++) {
+        // nur die normalen Welten – die Adventsplätze 66 bis 69 stehen nie auf der Weltkarte
+        for (const i of NORMALE_WELTEN) {
             const info = worldInfo(i);
             const locked = i > max;
             const reward = Game._getWorldReward(i);
@@ -211,7 +212,7 @@ const UI = {
             const isNew = !locked && !done && i === max;
             cards += `<button class="world-card${locked ? ' locked' : ''}" style="--a:${info.accent}" data-act="world" data-n="${i}" ${locked ? 'disabled' : ''}>
                 ${done ? '<span class="badge">✓</span>' : (isNew ? '<span class="badge new">NEU</span>' : '')}
-                <div class="num">WELT ${i}</div>
+                <div class="num">WELT ${weltAnzeige(i)}</div>
                 <div class="emoji">${info.emoji}</div>
                 ${locked ? '<div class="lock">🔒</div>' : ''}
                 <div class="name">${this._shy(info.name)}</div>
@@ -955,7 +956,7 @@ const UI = {
         const training = Game.currentWorld === 0;
         el.innerHTML = `<div class="dialog">
             <h2>Pause</h2>
-            <div class="sub">${training ? 'Training' : 'Welt ' + Game.currentWorld + ' · ' + worldInfo(Game.currentWorld).name}</div>
+            <div class="sub">${training ? 'Training' : weltText(Game.currentWorld) + ' · ' + worldInfo(Game.currentWorld).name}</div>
             <div class="row"><button class="btn big" data-act="resume">▶ Weiter</button></div>
             <div class="row">
                 <button class="btn small blue" data-act="restart">↻ Neu starten</button>
@@ -991,7 +992,7 @@ const UI = {
             const r = g.lastReward;
             const unlock = g.lastUnlockText;
             html = `<div class="dialog">
-                <h2>${g.currentWorld === 0 ? 'Training geschafft!' : 'Welt ' + g.currentWorld + ' geschafft!'}</h2>
+                <h2>${g.currentWorld === 0 ? 'Training geschafft!' : weltText(g.currentWorld) + ' geschafft!'}</h2>
                 <div class="sub">${info.boss ? info.boss + ' ist besiegt! 🎉' : 'Super gemacht!'}</div>
                 ${r || unlock || g.levelCoins ? `<div class="reward-box">
                     ${g.levelCoins ? `<span>🪙 +${g.levelCoins} gesammelt</span>` : ''}
@@ -1001,7 +1002,7 @@ const UI = {
                 </div>` : ''}
                 ${g.lastHowTo ? `<div class="sub howto">${g.lastHowTo}</div>` : ''}
                 <div class="row">
-                    ${g.currentWorld < LAST_WORLD ? '<button class="btn big pulse" data-act="next">WEITER ▶</button>' : ''}
+                    ${hatWeitereWelt(g.currentWorld) ? '<button class="btn big pulse" data-act="next">WEITER ▶</button>' : ''}
                 </div>
                 <div class="row">
                     <button class="btn small purple" data-act="worlds">🗺️ Weltkarte</button>
@@ -1070,8 +1071,8 @@ const UI = {
             case 'world': g.maybeFullscreen(); g.startWorld(+btn.dataset.n); break;
             case 'mode': g.maybeFullscreen(); Modes.start(btn.dataset.id); break;
             case 'random': {
-                const max = Math.max(1, g.maxWorldUnlocked || 1);
-                g.startWorld(1 + Math.floor(Math.random() * max));
+                // eine der freien normalen Welten – nie eine Adventswelt
+                g.startWorld(zufallsWelt(Math.max(1, g.maxWorldUnlocked || 1)));
                 break;
             }
             case 'resume': g.pause(false); break;
