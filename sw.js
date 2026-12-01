@@ -3,7 +3,7 @@
 // Dateien sind über ?v=… versioniert und damit unveränderlich: sie kommen aus dem Speicher, sonst
 // aus dem Netz. So entsteht nie eine Mischung aus alten und neuen Dateien.
 // Bei jedem Update: APP_VERSION hier UND die ?v=-Angaben in index.html gemeinsam erhöhen.
-const APP_VERSION = '9.14.0';
+const APP_VERSION = '9.15.0';
 const CACHE = 'mark-' + APP_VERSION;
 const V = '?v=' + APP_VERSION;
 const CORE = [
@@ -16,6 +16,8 @@ const CORE = [
     './css/shop2.css' + V,     // Shop mit Abteilungen (eigens genannt, damit die Datei in CORE steht)
     './css/geschenke.css' + V,  // Bildschirm der Geschenke (eigens genannt, damit die Datei in CORE steht)
     './css/saison.css' + V,     // Bildschirm des Saisonpasses (eigens genannt, damit die Datei in CORE steht)
+    './css/weltkarte.css' + V,  // Landkarte der Welten (eigens genannt, damit die Datei in CORE steht)
+    './js/weltkarte.js' + V,    // Landkarte der Welten (eigens genannt, damit die Datei in CORE steht)
     './js/skins.js' + V,        // Kostüme der vier Figuren (eigens genannt, damit die Datei in CORE steht)
     './js/geschenke.js' + V,     // Geschenke im Advent (eigens genannt, damit die Datei in CORE steht)
     './js/saison.js' + V,        // Saisonpass: 50 Stufen mit Bronze, Silber und Gold (eigens genannt, damit die Datei in CORE steht)

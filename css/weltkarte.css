@@ -1,0 +1,172 @@
+/* ── Weltkarte als Landkarte (zu js/weltkarte.js, Version 9.15.0) ── */
+/* Die Gegend füllt den Platz zwischen Kopfzeile und Tagesleiste; die Welt-Karte liegt darüber. */
+
+#scr-worlds .wk-feld {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 8px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0b1020;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+}
+
+#scr-worlds .wk-leinwand {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+#scr-worlds .wk-karte {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    width: min(620px, calc(100% - 20px));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: rgba(14, 8, 30, 0.93);
+    border: 2px solid var(--a, #a877ff);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    transform: translate(-50%, 135%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s cubic-bezier(.2, .9, .3, 1.2), opacity 0.18s;
+}
+
+#scr-worlds .wk-karte.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#scr-worlds .wk-zu {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 900;
+    color: #f0e8ff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+#scr-worlds .wk-zu:active {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+#scr-worlds .wk-em {
+    flex: 0 0 auto;
+    font-size: 40px;
+    line-height: 1;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--a, #a877ff) 28%, rgba(255, 255, 255, 0.06));
+    border: 1px solid var(--a, #a877ff);
+}
+
+#scr-worlds .wk-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 20px;
+}
+
+#scr-worlds .wk-n {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: var(--a, #a877ff);
+}
+
+#scr-worlds .wk-name {
+    font-size: clamp(15px, 4vh, 19px);
+    font-weight: 900;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#scr-worlds .wk-boss,
+#scr-worlds .wk-bel {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.3;
+}
+
+#scr-worlds .wk-bel {
+    color: #ffe38a;
+}
+
+#scr-worlds .wk-los {
+    flex: 0 0 auto;
+    min-height: 54px;
+    padding: 0 24px;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+}
+
+/* Zufall in der Kopfzeile: kleiner runder Knopf neben den Zählern */
+#scr-worlds .wk-wuerfel {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+@media (max-width: 560px) {
+    #scr-worlds .wk-karte {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 10px 10px;
+    }
+
+    #scr-worlds .wk-em {
+        width: 44px;
+        height: 44px;
+        font-size: 30px;
+    }
+
+    #scr-worlds .wk-text {
+        flex: 1 1 55%;
+        padding-right: 16px;
+    }
+
+    #scr-worlds .wk-los {
+        flex: 1 1 100%;
+        min-height: 46px;
+        font-size: 19px;
+    }
+
+    #scr-worlds .wk-name {
+        white-space: normal;
+        overflow: visible;
+    }
+}
+
+@media (max-height: 430px) {
+    #scr-worlds .wk-em {
+        width: 40px;
+        height: 40px;
+        font-size: 26px;
+    }
+
+    #scr-worlds .wk-los {
+        min-height: 44px;
+        font-size: 18px;
+    }
+}

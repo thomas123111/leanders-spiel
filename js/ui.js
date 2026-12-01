@@ -199,46 +199,25 @@ const UI = {
     renderWorlds() {
         const el = this.screens.worlds;
         const max = Game.maxWorldUnlocked || 0;
-        let cards = `<button class="world-card random" data-act="random" ${max <= 0 ? 'disabled' : ''}>
-                <div class="num">ZUFALL</div><div class="emoji">🎲</div>
-                <div class="name">Überrasch mich!</div><div class="boss">eine freie Welt</div>
-                <div class="reward">?</div></button>`;
-        // nur die normalen Welten – die Adventsplätze 66 bis 69 stehen nie auf der Weltkarte
-        for (const i of NORMALE_WELTEN) {
-            const info = worldInfo(i);
-            const locked = i > max;
-            const reward = Game._getWorldReward(i);
-            const done = reward.claimed;
-            const isNew = !locked && !done && i === max;
-            cards += `<button class="world-card${locked ? ' locked' : ''}" style="--a:${info.accent}" data-act="world" data-n="${i}" ${locked ? 'disabled' : ''}>
-                ${done ? '<span class="badge">✓</span>' : (isNew ? '<span class="badge new">NEU</span>' : '')}
-                <div class="num">WELT ${weltAnzeige(i)}</div>
-                <div class="emoji">${info.emoji}</div>
-                ${locked ? '<div class="lock">🔒</div>' : ''}
-                <div class="name">${this._shy(info.name)}</div>
-                <div class="boss">Boss: ${locked ? '???' : info.boss}</div>
-                <div class="reward${done ? ' done' : ''}">${done ? '✓ geschafft' : '🎁 ' + this._rewardText(reward)}</div>
-            </button>`;
-        }
         el.innerHTML = `
             <div class="page-head">
                 <button class="btn small gray" data-act="title">◀ Zurück</button>
                 <h2>Weltkarte</h2>
                 ${this._chips()}
+                <button class="btn small wk-wuerfel" data-act="random" ${max <= 0 ? 'disabled' : ''}>🎲 Überrasch mich</button>
             </div>
-            <div class="page-body"><div class="world-strip">${cards}</div></div>
+            <div class="wk-feld">
+                <canvas class="wk-leinwand" aria-label="Landkarte der Welten"></canvas>
+                ${Weltkarte.karteHtml()}
+            </div>
             ${this._extHtml('worldsFooter')}`;
         this.show('worlds');
-        // Zur neuesten Welt scrollen
-        requestAnimationFrame(() => {
-            const strip = el.querySelector('.world-strip');
-            const target = el.querySelector(`[data-n="${Math.max(1, max)}"]`);
-            if (strip && target) strip.scrollLeft = Math.max(0, target.offsetLeft - strip.clientWidth / 2 + target.clientWidth / 2);
-        });
+        // Die Landkarte malt die Gegenden, Nadeln und die Welt-Karte selbst (js/weltkarte.js)
+        Weltkarte.zeigen(el);
     },
 
     // Weiche Trennstellen in langen Weltnamen: Chrome trennt Deutsch nicht selbst und brach sonst mitten
-    // im Wort ohne Bindestrich um („Wolkenfestun|g“)
+    // im Wort ohne Bindestrich um („Wolkenfestun|g“). Nutzt die Welt-Karte der Landkarte mit.
     _shy(name) {
         return name.replace(/(Wolken|Pyramiden|Gewitter|Schmetterling|Glut|Vollmond|Drachen|Maschinen|Sternen|Schatten|Knochen)(?=\p{L}{3})/gu, '$1­');
     },
@@ -1069,6 +1048,11 @@ const UI = {
             case 'closesettings': this.renderTitle(); break;
             case 'spin': g.titleSpin = 1; Sound.dodge(); break;
             case 'world': g.maybeFullscreen(); g.startWorld(+btn.dataset.n); break;
+            // LOS! auf der Welt-Karte: startet genau wie ein Klick auf eine Weltkarte
+            case 'wklos':
+                if (Weltkarte.selPlatz() > 0) { g.maybeFullscreen(); g.startWorld(Weltkarte.selPlatz()); }
+                break;
+            case 'wkkartezu': Weltkarte.karteZu(); break;
             case 'mode': g.maybeFullscreen(); Modes.start(btn.dataset.id); break;
             case 'random': {
                 // eine der freien normalen Welten – nie eine Adventswelt
