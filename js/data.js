@@ -77,11 +77,27 @@ const WORLDS = [
     { name: 'Nordpol-Dorf', theme: 'northpole', accent: '#9fd8ff', emoji: '🎅', boss: 'Schlittenkönig Frost', advent: true },
 ];
 
-// Letzte NORMALE Welt (65): die Advents-Welten dahinten zählen nicht als letzte Welt, deshalb wird
-// hier nicht die Länge des Verzeichnisses genommen, sondern die letzte Welt ohne advent-Merkmal.
+// ── Tageswelten anhängen (js/tageswelten.js läuft vor dieser Datei) ──
+// Die Advents-Welten behalten ihre Plätze 66 bis 69, die Tageswelten kommen dahinter: Platz 70 ist
+// die erste Tageswelt und heisst für den Spieler „Welt 66“. Alles hier rechnet mit der Lücke.
+const TAGESWELTEN_LISTE = (typeof TAGESWELTEN === 'undefined' || !Array.isArray(TAGESWELTEN))
+    ? [] : TAGESWELTEN;
+for (const w of TAGESWELTEN_LISTE) WORLDS.push(Object.assign({ theme: 'tageswelt' }, w));
+// Erster Platz mit Tageswelt-Aussehen (70), 0 solange es keine Tageswelt gibt.
+const TAGESWELT_AB = WORLDS.findIndex(w => w && w.theme === 'tageswelt');
+// Die Plätze der vier Advents-Welten (66 bis 69) – ihre Zahl ist die Grösse der Lücke.
+const ADVENT_PLAETZE = WORLDS.reduce((liste, w, i) => (w && w.advent ? (liste.push(i), liste) : liste), []);
+
+// Letzte NORMALE Welt: die letzte Welt ohne advent-Merkmal – heute die neueste Tageswelt, sonst 65.
+// Advents-Welten sind nie die letzte Welt, deshalb zählt hier nicht die Länge des Verzeichnisses.
 const LAST_WORLD = WORLDS.reduce((letzte, w, i) => (w.advent ? letzte : i), 0);
-// Höchste Weltennummer überhaupt (69) – für alles, das jede Welt meint, auch die Advents-Welten.
+// Höchste Weltennummer überhaupt (70 mit einer Tageswelt) – für alles, das jede Welt meint.
 const ALLE_WELTEN = WORLDS.length - 1;
+// Die Welt mit dem grossen Finale (Ende WIN): das bleibt Welt 65. Tageswelten dahinter hören wie jede
+// andere Welt mit „Welt geschafft“ auf – einen Endboss für die Tageswelten gibt es nicht.
+const SIEG_WELT = 65;
+// Alle normalen Welten der Reihe nach (ohne Training, ohne Adventsplätze): 1..65, 70, 71, …
+const NORMALE_WELTEN = WORLDS.map((w, i) => i).filter(i => i >= 1 && !WORLDS[i].advent);
 
 function istAdventWelt(n) {
     const w = WORLDS[n | 0];
@@ -90,4 +106,73 @@ function istAdventWelt(n) {
 
 function worldInfo(n) {
     return WORLDS[clamp(n | 0, 0, ALLE_WELTEN)];
+}
+
+// ── Einziges Maß für jede „Welt N“-Anzeige (HUD, Weltkarte, Pause, Endseite, Countdown, Modi) ──
+// Platz -> Zahl: bis zum Adventsblock der Platz selbst, dahinter die Lücke abziehen (Platz 70 -> 66).
+// Advents-Welten bekommen keine Zahl – sie hiessen sonst zweimal „Welt 66“; ihre Anzeigen nehmen
+// stattdessen den Namen (siehe weltText).
+function weltAnzeige(n) {
+    const i = n | 0;
+    if (i <= 0 || istAdventWelt(i)) return 0;
+    return i < (TAGESWELT_AB || 1) ? i : i - ADVENT_PLAETZE.length;
+}
+
+// Der Titel einer Welt für alle Texte: „Welt 66“, für den Trainingplatz „Training“, für eine
+// Advents-Welt ihr Name.
+function weltText(n) {
+    const i = n | 0;
+    if (i <= 0) return 'Training';
+    const zahl = weltAnzeige(i);
+    return zahl ? 'Welt ' + zahl : String(worldInfo(i).name || '');
+}
+
+// Rückweg Zahl -> Platz (Anzeigename einer Tageswelt liegt wegen der Lücke vier höher)
+function weltPlatz(zahl) {
+    const z = zahl | 0;
+    return TAGESWELT_AB > 0 && z >= TAGESWELT_AB - ADVENT_PLAETZE.length ? z + ADVENT_PLAETZE.length : z;
+}
+
+// Jeder Platz, der eine Advents-Welt ist, wird auf die nächste normale Welt gedreht. Alles, das eine
+// Welt aus einer Zahl wählt (Spielarten, Zufall, Halle), läuft darüber und landet nie im Adventsblock.
+function normaleWelt(n) {
+    const i = clamp(n | 0, 1, LAST_WORLD);
+    if (!istAdventWelt(i)) return i;
+    for (let k = i + 1; k <= LAST_WORLD; k++) if (!istAdventWelt(k)) return k;
+    for (let k = i - 1; k >= 1; k--) if (!istAdventWelt(k)) return k;
+    return 1;
+}
+
+// Die nächste normale Welt: nach Platz 65 kommt Platz 70. Gibt n zurück, wenn es keine mehr gibt.
+function naechsteNormaleWelt(n) {
+    let i = (n | 0) + 1;
+    while (i <= LAST_WORLD && istAdventWelt(i)) i++;
+    return i <= LAST_WORLD ? i : (n | 0);
+}
+
+// Gibt es nach dieser Welt noch eine normale Welt? (Steuert die „WEITER“-Knöpfe.)
+function hatWeitereWelt(n) {
+    const i = n | 0;
+    return !istAdventWelt(i) && naechsteNormaleWelt(i) !== i;
+}
+
+// Freie Welt für „Überrasch mich!“ – nur normale Welten bis zum freigeschalteten Maximum
+function zufallsWelt(bis) {
+    const oben = Math.max(1, Math.min(bis | 0, LAST_WORLD));
+    const frei = NORMALE_WELTEN.filter(i => i <= oben);
+    return frei.length ? frei[Math.floor(Math.random() * frei.length)] : 1;
+}
+
+// Die Daten einer Tageswelt (sonst null) – name, satz, regel, gegnerVon, bossVon, …
+function tagesweltZu(n) {
+    const w = WORLDS[n | 0];
+    return w && w.theme === 'tageswelt' ? w : null;
+}
+
+// Platz der ersten Welt mit diesem Aussehen (Gegner und Boss einer Tageswelt kommen daher), 0 wenn keine
+function weltMitTheme(theme) {
+    for (let i = 1; i < WORLDS.length; i++) {
+        if (!WORLDS[i].advent && WORLDS[i].theme === theme) return i;
+    }
+    return 0;
 }
