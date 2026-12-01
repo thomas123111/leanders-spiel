@@ -931,7 +931,46 @@ const WORLD_THEMES = {
         deco: [['snowmound', 2], ['sparkle', 2.4], ['paper', 1.2], ['cone', 1.2], ['frost', 1], ['star', 0.9]], rate: 0.32,
         petals: ['#ffffff', '#9fd8ff', '#7fe0c8', '#ffd23f'], sk: 'snowballs', win: 'stonelantern', glow: '#cfe8ff',
     },
+    // ── Tageswelten (ab Platz 70, TAGESWELT-SPEZ Abschnitt 4) ──
+    // Grundaussehen für jede von der KI erfundene Welt. Die festen Farben sind nur der Notnagel:
+    // tagesweltPalette() legt sie aus den Daten der Welt (himmel, boden, accent) neu fest.
+    tageswelt: {
+        void: '#0a1030', vignette: 0.3, shade: '#141c3c', fs: 'grass', floor: ['#6f9f5a', '#679752'],
+        ws: 'foliage', wall: '#4a9a3e', wallF: '#2e6a2c', accent: '#ffd98a', deepCol: '#101a3a',
+        bush: ['#2a7a3e', '#46a553', '#9be06a'], bx: 'flowers', bxc: ['#ffffff', '#ffd0ea'],
+        water: 'water', wc: ['#2a86c8', '#4cb2ec', '#dcf6ff'], bone: '#fff6e8', pad: '#ffd98a',
+        deco: [['flower', 3], ['tuft', 2.4], ['star', 1.2], ['pebble', 0.8]], rate: 0.32,
+        flowers: ['#ffffff', '#ffe14a', '#ff9ad0'], win: 'crate', glow: '#ffe8a8',
+    },
 };
+
+// ── Tageswelten: Aussehen und Karte aus den Daten (kein neuer Code je Tag) ──
+// Palette aus himmel (Hinten), boden (Boden und Wand) und accent (Leitfarbe) mischen. Fehlen die
+// Daten oder sind sie unbrauchbar, bleibt das Grundaussehen stehen.
+function tagesweltPalette(daten) {
+    const grund = WORLD_THEMES.tageswelt;
+    if (!daten || !Array.isArray(daten.boden) || !Array.isArray(daten.himmel)
+        || !/^#[0-9a-fA-F]{6}$/.test(String(daten.boden[0] || ''))) return grund;
+    const boden0 = daten.boden[0], boden1 = daten.boden[1] || boden0;
+    const oben = /^#[0-9a-fA-F]{6}$/.test(String(daten.himmel[0] || '')) ? daten.himmel[0] : '#0a1030';
+    const unten = daten.himmel[1] || oben;
+    const accent = /^#[0-9a-fA-F]{6}$/.test(String(daten.accent || '')) ? daten.accent : grund.accent;
+    return Object.assign({}, grund, {
+        floor: [boden0, boden1],
+        tints: [wcLight(boden0, 0.12), boden0, wcLight(boden1, 0.08), wcDark(boden1, 0.08)],
+        void: wcDark(unten, 0.6), shade: wcDark(boden1, 0.45),
+        wall: wcLight(boden0, 0.2), wallF: wcDark(boden1, 0.5),
+        accent, pad: accent, glow: accent,
+        deepCol: wcDark(oben, 0.35), deep: 0.44, arena: wcLight(boden0, 0.25),
+        bush: [wcDark(boden1, 0.35), wcLight(boden0, 0.2), wcLight(accent, 0.45)],
+        bone: wcLight(boden0, 0.6),
+    });
+}
+
+// Jede Tageswelt behält ihre Karte: der Seed folgt ihrem Platz, nie dem Zufall.
+function tagesweltLevel(platz) {
+    return createLateLevel(70, 62, 24, (platz | 0) * 101, 4, 5, 4, 2);
+}
 
 // Welt 24: Die drei Elemente des Drachenvaters (und Gold dazwischen) liegen als Zonen über der Karte:
 // Voronoi-Felder aus festen, zufällig versetzten Keimen (etwa 9 Kacheln groß). Kachelkoordinaten, auch gebrochen.
@@ -969,6 +1008,8 @@ class World {
         this.theme = 'castle'; // Schlüssel in WORLD_THEMES, wird vor load() gesetzt
         this.worldNum = 0;
         this.palette = WORLD_THEMES.castle;
+        this.tageswelt = null;    // Daten der Tageswelt (js/tageswelten.js), sonst null
+        this._schwebend = null;   // ihre schwebende Emoji-Deko, sonst null
         this._blocks = new Map(); // vorgerenderte Blöcke (Schlüssel = Blocknummer)
         this._frameNo = 0;
     }
@@ -1003,6 +1044,16 @@ class World {
         }
         // Darstellung: Palette des Themas, Zwischenspeicher leeren
         this.palette = WORLD_THEMES[this.theme] || WORLD_THEMES.castle;
+        // Tageswelt: Farben und schwebende Deko kommen aus den Daten dieser Welt (js/tageswelten.js)
+        this.tageswelt = null;
+        this._schwebend = null;
+        if (this.theme === 'tageswelt' && typeof tagesweltZu === 'function') {
+            this.tageswelt = tagesweltZu(this.worldNum) || null;
+            if (this.tageswelt) {
+                this.palette = tagesweltPalette(this.tageswelt);
+                this._schwebend = this._baueSchwebendeDeko(this.tageswelt);
+            }
+        }
         this.invalidateCache();
     }
 
@@ -1084,6 +1135,45 @@ class World {
 
     // Kein Farbzyklus mehr (flimmerte und verhinderte das Vorrendern). Animationen laufen über Art.time.
     update(dt) {}
+
+    // ── Tageswelten: Hintergrund-Deko nur aus den Daten (TAGESWELT-SPEZ Abschnitt 4) ──
+    // Feste Orte über die Karte verteilt, bestimmt aus dem Platz-Seed – jede Welt behält ihre Anordnung.
+    _baueSchwebendeDeko(daten) {
+        const liste = (Array.isArray(daten.deko) ? daten.deko : []).map(d => String(d)).filter(s => s.length);
+        if (!liste.length || !this.pixelWidth) return null;
+        const stueck = [];
+        const anzahl = clamp(Math.round(this.pixelWidth * this.pixelHeight / 260000), 8, 26);
+        const saeulen = Math.max(1, Math.ceil(this.pixelWidth / 430));
+        for (let i = 0; i < anzahl; i++) {
+            const spalte = i % saeulen, reihe = Math.floor(i / saeulen);
+            stueck.push({
+                emoji: liste[i % liste.length],
+                x: (spalte + 0.12 + wHash(i, 7 + reihe, 4001) * 0.76) * (this.pixelWidth / saeulen),
+                y: (0.08 + wHash(i, 11 + reihe, 4003) * 0.6) * this.pixelHeight,
+                groesse: 15 + Math.round(wHash(i, 13, 4005) * 15),
+                phase: wHash(i, 17, 4007) * 6.283,
+            });
+        }
+        return stueck;
+    }
+
+    // Die schwebenden Emojis einer Tageswelt: über dem Boden, hinter allen Figuren (Game.render).
+    // Kein shadowBlur und kein ctx.filter – halb durchsichtig genügt, mehr verlangt der Daten-Satz nicht.
+    drawBackdrop(ctx, camera) {
+        const liste = this._schwebend;
+        if (!liste || !liste.length) return;
+        const zeit = (typeof Art !== 'undefined' && Art.time) || 0;
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        for (const d of liste) {
+            const x = d.x + Math.sin(zeit * 0.32 + d.phase) * 26;
+            const y = d.y + Math.sin(zeit * 0.55 + d.phase * 1.7) * 13;
+            const p = camera.worldToScreen(x, y);
+            if (p.x < -70 || p.y < -70 || p.x > camera.width + 70 || p.y > camera.height + 70) continue;
+            Art.text(ctx, d.emoji, p.x, p.y, { size: d.groesse, outline: false });
+        }
+        ctx.restore();
+    }
 
     // ── Zeichnen ──
     // Statisches wird blockweise (WORLD_BLOCK² Kacheln) in eigene Leinwände vorgerendert und nur noch kopiert.

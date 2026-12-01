@@ -43,6 +43,7 @@ const Music = {
 
     THEME_MOOD: {
         training: 'happy', castle: 'spooky', factory: 'epic', slime: 'happy', shadowcastle: 'spooky',
+        tageswelt: 'happy',
         mushroom: 'chill', swamp: 'chill', ice: 'chill', volcano: 'epic', shadow: 'spooky', orchard: 'happy',
         pixel: 'chip', space: 'chip', bones: 'spooky', poison: 'spooky', stone: 'epic', dojo: 'happy',
         dino: 'happy', chrono: 'chip', shadowswamp: 'spooky', football: 'happy', scrap: 'epic',
