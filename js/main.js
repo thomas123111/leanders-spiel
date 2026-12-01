@@ -22,6 +22,31 @@ const LEVELS = [TUTORIAL_LEVEL, WORLD1_LEVEL, WORLD2_LEVEL, WORLD3_LEVEL, WORLD4
     WORLD62_LEVEL, WORLD63_LEVEL, WORLD64_LEVEL, WORLD65_LEVEL,
     WORLD66_LEVEL, WORLD67_LEVEL, WORLD68_LEVEL, WORLD69_LEVEL];
 
+// Tageswelten (ab Platz 70): jede bekommt ihre eigene Karte, für immer dieselbe (der Seed folgt dem
+// Platz). Gebaut in js/world.js, damit tools/pruefe-karten.mjs dieselbe Karte pruefen kann.
+if (typeof TAGESWELTEN_LISTE !== 'undefined') {
+    TAGESWELTEN_LISTE.forEach((w, i) => {
+        const platz = TAGESWELT_AB + i;
+        if (platz > 0) LEVELS[platz] = tagesweltLevel(platz);
+    });
+}
+
+// Start-Countdown in jeder Welt (TAGESWELT-SPEZ Abschnitt 1): jede Zahl steht eine Sekunde, danach
+// leuchtet „GO!“ 0,8 Sekunden, waehrend die Welt schon laeuft.
+const COUNTDOWN_SEKUNDEN = 5;
+const GO_SEKUNDEN = 0.8;
+// Rückenwind (Sonderregel): Mark kommt 25 % schneller voran
+const RUECKENWIND = 1.25;
+// Schnelle Gegner (Sonderregel): für sie läuft die Zeit 35 % schneller
+const GEGNER_TEMPO = 1.35;
+// Riesige Gegner (Sonderregel): 1,3-mal so gross, 1,6-mal so viel Leben
+const RIESEN_FAKTOR = 1.3;
+// Kleine Gegner (Sonderregel): dafuer doppelt so viele
+const MINIGEGNER_FAKTOR = 0.66;
+// Boss mit Schild-Phase (Sonderregel): alle RHYTHM Sekunden wird er DAUER Sekunden undurchdringlich
+const BOSS_SCHILD_RHYTHM = 6;
+const BOSS_SCHILD_DAUER = 1.6;
+
 // Alles schwerer (Thomas und Leander, 20.10.2026: „das ist alles noch sehr einfach und langsam“).
 // Die Werte stehen zentral hier und in der Gegner-Grundklasse js/entities.js, nicht in den Welt-Dateien.
 //
@@ -217,6 +242,15 @@ const Game = {
     cssH: 400,
     quality: 1,
     paused: false,
+    // Start-Countdown (nur PLAYING, nur Welten ab 1): countdown = Sekunden bis „GO!“, goTime = Sekunden,
+    // die „GO!“ noch leuchtet. countdownSkip ist die Testeinstellung der Weltentests.
+    countdown: 0,
+    goTime: 0,
+    countdownSkip: false,
+    // Tageswelt-Sonderregeln, die das Spiel selbst betreffen (js/tageswelten.js)
+    muenzFaktor: 1,
+    nebelRand: false,
+    tagesweltRegel: '',
     _drawList: [],
     _frameTimes: [],
     _qualityTimer: 0,
@@ -548,13 +582,16 @@ const Game = {
         try {
             const data = JSON.parse(localStorage.getItem(SAVE_KEY));
             if (data) {
-                // currentWorld darf eine Advents-Welt (66 bis 69) sein, das Maximum der normalen
-                // Weltkette bleibt LAST_WORLD (65) – Advents-Welten schalten nie etwas frei
+                // currentWorld darf eine Advents-Welt (Platz 66 bis 69) sein; das Maximum der normalen
+                // Weltkette bleibt eine normale Welt. Ein alter Stand, der als Maximum auf einen
+                // Advents-Platz zeigt, meint die letzte normale Welt – nie eine Tageswelt.
                 this.currentWorld = clamp(typeof data.world === 'number' ? data.world : 1, 0, ALLE_WELTEN);
                 const maxWorld = typeof data.maxWorld === 'number'
                     ? data.maxWorld
                     : (typeof data.world === 'number' ? data.world : 1);
-                this.maxWorldUnlocked = clamp(maxWorld, 1, LAST_WORLD);
+                const maxPlatz = clamp(maxWorld, 1, LAST_WORLD);
+                this.maxWorldUnlocked = istAdventWelt(maxPlatz)
+                    ? Math.min(SIEG_WELT, LAST_WORLD) : normaleWelt(maxPlatz);
                 const num = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
                 this.coins = num(data.coins);
                 this.jewels = num(data.jewels);
@@ -574,7 +611,9 @@ const Game = {
                     const n = parseInt(String(k).slice(1), 10);
                     // Advents-Welten zahlen eine Belohnung, schalten aber keine Welt frei
                     if (this.worldRewardClaims[k] && n >= 1 && !istAdventWelt(n)) {
-                        this.maxWorldUnlocked = Math.max(this.maxWorldUnlocked, Math.min(LAST_WORLD, n + 1));
+                        // nach Platz 65 kommt Platz 70 (die erste Tageswelt), nie ein Advents-Platz
+                        this.maxWorldUnlocked = Math.max(this.maxWorldUnlocked,
+                            Math.min(LAST_WORLD, naechsteNormaleWelt(n)));
                     }
                 }
                 this.unlockedRanged = !!data.ranged;
@@ -1007,15 +1046,18 @@ const Game = {
 
     // ── Welt starten ──
     startWorld(worldNum) {
-        // bis ALLE_WELTEN: die Advents-Welten 66 bis 69 startet nur der Advents-Knopf, deshalb steht
-        // LAST_WORLD (65) hier nicht als Obergrenze
+        // bis ALLE_WELTEN: die Advents-Welten (Platz 66 bis 69) startet nur der Advents-Knopf, und die
+        // Tageswelten dahinter liegen jenseits von LAST_WORLD – deshalb ist hier ALLE_WELTEN die Grenze
         worldNum = clamp(worldNum | 0, 0, ALLE_WELTEN);
+        // Laufende Spielart merken, bevor clearMode sie weg wirft: sie startet ihre Welt ohne Countdown
+        const imModus = !!this.activeMode;
         // Ein Extra-Modus gehört nur zu der Welt, die er selbst gestartet hat (js/modes.js)
         if (typeof Modes !== 'undefined' && !Modes.keepNextWorldStart) this.clearMode();
         Sound.resume();
         this.currentWorld = worldNum;
         this.trainingMode = worldNum === 0;
         this.paused = false;
+        this._startCountdown(worldNum, imModus);
         this.hitstopTimer = 0;
         this.epicFreezeActive = false;
         this.epicFreezeTimer = 0;
@@ -1192,8 +1234,91 @@ const Game = {
                 }
             }
         }
+        this._tagesweltAnfang();
         HUD.onWorldStart();
         this.setState('PLAYING');
+    },
+
+    // ── Start-Countdown (TAGESWELT-SPEZ Abschnitt 1) ──
+    // Training (Welt 0) und Spielarten, die ihre Welt selbst starten, bekommen keinen. Ein Test kann ihn
+    // über Game.countdownSkip überspringen – im Spiel selbst gibt es keinen Weg, ihn zu überspringen.
+    _startCountdown(worldNum, imModus) {
+        this.countdown = 0;
+        this.goTime = 0;
+        if (this.countdownSkip || imModus || worldNum <= 0) return;
+        this.countdown = COUNTDOWN_SEKUNDEN;
+    },
+
+    // Läuft der Countdown noch (Zahl oder „GO!“)? Nur während PLAYING, nie im Pausenbild.
+    _countdownLaeuft() {
+        return this.state === 'PLAYING' && (this.countdown > 0 || this.goTime > 0);
+    },
+
+    // „Welt 66 · Zuckerwatte-Hügel“ – Nummer und Name, wie der Spieler sie sieht
+    countdownTitel() {
+        const info = worldInfo(this.currentWorld);
+        return weltText(this.currentWorld) + ' · ' + ((info && info.name) || '');
+    },
+
+    // Die große, dicke, weiße Zahl (5 bis 1) oder „GO!“
+    _drawCountdown(ctx) {
+        const w = this.hudW, h = this.hudH;
+        const info = worldInfo(this.currentWorld);
+        const zahl = this.countdown > 0 ? String(Math.max(1, Math.ceil(this.countdown))) : 'GO!';
+        const groesse = clamp(h * 0.34, 42, 132);
+        const titelGroesse = clamp(w * 0.036, 12, 22);
+        // Kein shadowBlur und kein filter: Schatten als versetzte zweite Schrift, Kontur über strokeText
+        Art.text(ctx, this.countdownTitel(), w / 2 + 2, h * 0.15 + 2,
+            { size: titelGroesse, color: 'rgba(8,4,20,0.55)', lineWidth: titelGroesse * 0.34 });
+        Art.text(ctx, this.countdownTitel(), w / 2, h * 0.15,
+            { size: titelGroesse, color: (info && info.accent) || '#ffffff', lineWidth: titelGroesse * 0.34 });
+        Art.text(ctx, zahl, w / 2 + 3, h * 0.45 + 4,
+            { size: groesse, color: 'rgba(8,4,20,0.5)', lineWidth: groesse * 0.26 });
+        Art.text(ctx, zahl, w / 2, h * 0.45,
+            { size: groesse, color: '#ffffff', lineWidth: Math.max(5, groesse * 0.15) });
+        // Tageswelten zeigen unter der Zahl ihren Satz (Feld satz in js/tageswelten.js)
+        const eigene = typeof tagesweltZu === 'function' ? tagesweltZu(this.currentWorld) : null;
+        const satz = String((eigene && eigene.satz) || '');
+        if (satz) {
+            Art.text(ctx, satz, w / 2 + 1, h * 0.74 + 2,
+                { size: clamp(w * 0.024, 10, 15), color: 'rgba(8,4,20,0.5)', lineWidth: 5 });
+            Art.text(ctx, satz, w / 2, h * 0.74,
+                { size: clamp(w * 0.024, 10, 15), color: '#ffffff', lineWidth: 5 });
+        }
+    },
+
+    // ── Tageswelt-Anfang: Sonderregeln, die den Spieler und die Anzeige betreffen ──
+    _tagesweltAnfang() {
+        const d = typeof tagesweltZu === 'function' ? tagesweltZu(this.currentWorld) : null;
+        this.muenzFaktor = 1;
+        this.nebelRand = false;
+        this.tagesweltRegel = d ? String(d.regel || '') : '';
+        if (!d) return;
+        if (d.regel === 'doppelte-muenzen') this.muenzFaktor = 2;
+        if (d.regel === 'nebel') this.nebelRand = true;
+        // Rueckenwind über baseSpeed: Upgrades und Power-ups bauen darauf auf und setzen es nicht zurück
+        if (d.regel === 'rueckenwind' && this.player) {
+            this.player.baseSpeed *= RUECKENWIND;
+            this.player.speed *= RUECKENWIND;
+        }
+    },
+
+    // Nebel am Rand (Sonderregel): weicher Saum um den Bildschirm, vier Verläufe ohne ctx.filter
+    _drawNebel(ctx) {
+        const w = this.viewW, h = this.viewH;
+        const band = Math.max(44, Math.min(w, h) * 0.24);
+        const dicht = (0.5 + 0.05 * Math.sin(Art.time * 0.9)).toFixed(3);
+        const rand = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+            const g = ctx.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, 'rgba(226,238,255,' + dicht + ')');
+            g.addColorStop(1, 'rgba(226,238,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(rx, ry, rw, rh);
+        };
+        rand(0, 0, 0, band, 0, 0, w, band);
+        rand(0, h, 0, h - band, 0, h - band, w, band);
+        rand(0, 0, band, 0, 0, 0, band, h);
+        rand(w, 0, w - band, 0, w - band, 0, band, h);
     },
 
     _getSpawnPos(minDist) {
@@ -1265,8 +1390,9 @@ const Game = {
         return new Chest(p.x - 12, p.y - 10);
     },
 
-    // Gegner, Schlüsselträger und Truhen je Welt
-    _spawnWorldContent(worldNum) {
+    // Gegner, Schlüsselträger und Truhen je Welt. `schwerWelt` ist die Welt, deren Schwierigkeit zählt –
+    // eine Tageswelt lässt ihre Gegner aus einer anderen Welt kommen, will aber selbst schwer sein.
+    _spawnWorldContent(worldNum, schwerWelt) {
         const diff = worldNum === 0 ? DIFFICULTY.normal : this.difficulty();
         const add = (K, n, minDist) => {
             const count = Math.round(n * diff.anzahl);
@@ -1278,6 +1404,21 @@ const Game = {
             e.isKeyGhost = true;
             this.enemies.push(e);
         };
+        // Tageswelt: Gegner, Schlüsselträger und Truhen kommen aus der Welt, deren Aussehen ihre Gegner
+        // hat (Feld gegnerVon). Schweregrad: die eigene Nummer – die liegt über 65 und damit wie ab
+        // Welt 60 (TAGESWELT-SPEZ Abschnitt 4).
+        const tages = typeof tagesweltZu === 'function' ? tagesweltZu(worldNum) : null;
+        if (tages) {
+            const quellPlatz = weltMitTheme(tages.gegnerVon);
+            const von = this.enemies.length;
+            if (quellPlatz > 0) this._spawnWorldContent(quellPlatz, schwerWelt || worldNum);
+            else {
+                add(KeyGhost, 20); keyCarrier(KeyGhost); chests(10);
+                this._applyDifficulty(schwerWelt || worldNum, diff);
+            }
+            this._tagesweltRegel(tages, von);
+            return;
+        }
         switch (worldNum) {
             case 0:
                 add(TrainingTargetRobot, 4, 120);
@@ -1377,7 +1518,75 @@ const Game = {
             case 68: add(Wichtel, 23); keyCarrier(Wichtel); chests(10); break;
             case 69: add(NastySanta, 22); keyCarrier(NastySanta); chests(11); break;
         }
-        this._applyDifficulty(worldNum, diff);
+        this._applyDifficulty(schwerWelt || worldNum, diff);
+    },
+
+    // ── Sonderregel einer Tageswelt (js/tageswelten.js, Feld regel) ──
+    // Angewandt auf die Gegner, die gerade ab Index `von` entstanden sind. Die Regeln, die den Spieler
+    // betreffen (Münzen, Tempo, Nebel), stehen in _tagesweltAnfang, die Boss-Regel in _spawnBoss.
+    _tagesweltRegel(daten, von) {
+        const neu = this.enemies.slice(von).filter(e => !e.isBoss);
+        if (!neu.length) return;
+        const regel = String(daten.regel || '');
+        if (regel === 'schnelle-gegner') {
+            for (const e of neu) e.tempo = (e.tempo || 1) * GEGNER_TEMPO;
+        } else if (regel === 'riesengegner') {
+            for (const e of neu) {
+                this._skaliereGegner(e, RIESEN_FAKTOR);
+                e.maxHp = Math.max(1, Math.round((e.maxHp || 4) * 1.6));
+                e.hp = e.maxHp;
+            }
+        } else if (regel === 'minigegner') {
+            // jeder Gegner kommt ein zweites Mal dazu: gleiche Art, eigener freier Platz, gleiche Werte
+            const mehr = [];
+            for (const e of neu) {
+                const k = this._spawnAt(e.constructor, 120);
+                k.tempo = e.tempo; k.toughness = e.toughness;
+                k.maxHp = e.maxHp; k.hp = e.hp;
+                if (e.isKeyGhost) k.isKeyGhost = true;
+                this._skaliereGegner(e, MINIGEGNER_FAKTOR);
+                this._skaliereGegner(k, MINIGEGNER_FAKTOR);
+                mehr.push(k);
+            }
+            for (const k of mehr) this.enemies.push(k);
+        }
+    },
+
+    // Größe eines Gegners ändern (Riesen- und Minigegner): Kollision, Trefferkreis und die meisten
+    // Figuren hängen an w und h, deshalb wirkt das auf alles zugleich.
+    _skaliereGegner(e, faktor) {
+        const cx = e.centerX(), cy = e.centerY();
+        e.w = Math.max(6, Math.round(e.w * faktor));
+        e.h = Math.max(6, Math.round(e.h * faktor));
+        e.x = cx - e.w / 2;
+        e.y = cy - e.h / 2;
+    },
+
+    // Boss mit Schild-Phase (Sonderregel): alle BOSS_SCHILD_RHYTHM Sekunden macht er sich
+    // BOSS_SCHILD_DAUER Sekunden undurchdringlich – gut sichtbar an einem Ring um ihn herum.
+    _bossSchild(boss) {
+        boss.schildPhase = true;
+        boss.schildTimer = 0;
+        boss.schildRhythmus = BOSS_SCHILD_RHYTHM;
+        const treffen = boss.takeDamage.bind(boss);
+        boss.takeDamage = (menge, winkel, kraft) => {
+            if (boss.schildTimer > 0) {
+                FX.burst(boss.centerX(), boss.centerY(), ['#c9f2ff', '#ffffff'], 5, 90, 0.4, { kind: 'spark' });
+                return;
+            }
+            return treffen(menge, winkel, kraft);
+        };
+        if (typeof boss.draw === 'function') {
+            const malen = boss.draw.bind(boss);
+            boss.draw = (ctx, camera) => {
+                malen(ctx, camera);
+                if (boss.schildTimer > 0 && !boss.dead) {
+                    const p = camera.worldToScreen(boss.x, boss.y);
+                    Art.ring(ctx, p.x + boss.w / 2, p.y + boss.h / 2,
+                        Math.max(boss.w, boss.h) * 0.78, '#9fe4ff', 3.5);
+                }
+            };
+        }
     },
 
     // Alle Gegner schwerer (Thomas, 20.10.2026): 1,5-mal Leben und 1,3-mal Tempo - auf JEDEM
@@ -1550,13 +1759,19 @@ const Game = {
         // Welt 11/12 bekommen eigene Boss-Varianten (Pixel-Roboter, Sternen-Ritter), falls vorhanden
         if (typeof BossPixelRobot !== 'undefined') bosses[11] = BossPixelRobot;
         if (typeof BossStarKnight !== 'undefined') bosses[12] = BossStarKnight;
-        const K = bosses[this.currentWorld] || BossGhost;
+        // Tageswelt: ihr Boss ist der Boss der Welt aus bossVon (deren Aussehen er geerbt hat) – unter
+        // dem neuen Namen, der in ihren Daten steht.
+        const tages = typeof tagesweltZu === 'function' ? tagesweltZu(this.currentWorld) : null;
+        const bossPlatz = tages ? weltMitTheme(tages.bossVon) : this.currentWorld;
+        const K = bosses[bossPlatz] || BossGhost;
         const boss = new K(this.world.bossSpawn.x, this.world.bossSpawn.y);
         boss.isBoss = true;
         if (this.currentWorld === 11) { boss.hp = 55; boss.maxHp = 55; }
         if (this.currentWorld === 12) { boss.hp = 65; boss.maxHp = 65; }
-        if (!bosses[this.currentWorld]) { boss.hp = 50; boss.maxHp = 50; }
+        if (!bosses[bossPlatz]) { boss.hp = 50; boss.maxHp = 50; }
         bossStarke(boss);           // 3,2-mal Leben, 1,4-mal zäher, Angriffe 3-mal so oft
+        // Tageswelt mit der Regel „boss-schild": derselbe Boss, aber mit undurchdringlichen Phasen
+        if (this.tagesweltRegel === 'boss-schild') this._bossSchild(boss);
         this.enemies.push(boss);
     },
 
@@ -1575,7 +1790,9 @@ const Game = {
         // Advents-Welten schalten nichts frei: sie haengen hinter der letzten normalen Welt und sind nur
         // ueber den Advents-Knopf erreichbar. Wer frueh in 66 siegt, darf nicht die ganze Kette offen haben.
         if (!istAdventWelt(this.currentWorld)) {
-            this.maxWorldUnlocked = Math.min(LAST_WORLD, Math.max(this.maxWorldUnlocked, this.currentWorld + 1));
+            // wer Welt 65 schafft, bekommt die erste Tageswelt frei (Platz 70), nie einen Advents-Platz
+            this.maxWorldUnlocked = Math.min(LAST_WORLD,
+                Math.max(this.maxWorldUnlocked, naechsteNormaleWelt(this.currentWorld)));
         }
         Sound.worldClear();
 
@@ -1662,10 +1879,10 @@ const Game = {
         FX.confetti(this.player.x + this.player.w / 2, this.player.y, 60);
         // Kurz den Sieg genießen, dann Ergebnis zeigen
         this._resultDelay = 1.2;
-        // Nach der letzten normalen Welt (65) endet das Spiel wie bisher. Eine Advents-Welt endet NIE als
-        // Sieg des ganzen Spiels: auch nach Welt 69 kommt Ende WORLD_CLEAR, die Endseite zeigt „Weiter“
-        // zum Advents-Teil (ADVENT-SPEZ Abschnitt 5). Nur nach Welt 65 bleibt Ende WIN.
-        this._resultState = (!istAdventWelt(this.currentWorld) && this.currentWorld >= LAST_WORLD)
+        // Nach Welt 65 (SIEG_WELT) endet das Spiel wie bisher. Eine Advents-Welt endet NIE als Sieg des
+        // ganzen Spiels: auch nach Platz 69 kommt Ende WORLD_CLEAR, die Endseite zeigt „Weiter“ zum
+        // Advents-Teil (ADVENT-SPEZ Abschnitt 5). Eine Tageswelt endet wie jede andere Welt: geschafft.
+        this._resultState = (!istAdventWelt(this.currentWorld) && this.currentWorld === SIEG_WELT)
             ? 'WIN' : 'WORLD_CLEAR';
     },
 
@@ -1688,8 +1905,9 @@ const Game = {
     },
 
     _advanceToNextWorld() {
-        const next = this.currentWorld + 1;
-        if (next <= LAST_WORLD && next <= Math.max(1, this.maxWorldUnlocked)) this.startWorld(next);
+        // „WEITER“ folgt der normalen Weltkette und überspringt die Adventsplätze 66 bis 69
+        const next = naechsteNormaleWelt(this.currentWorld);
+        if (next !== this.currentWorld && next <= Math.max(1, this.maxWorldUnlocked)) this.startWorld(next);
         else this.openWorldSelect();
     },
 
@@ -1829,6 +2047,31 @@ const Game = {
         }
 
         // ── Spielen ──
+
+        // Start-Countdown: bis zum „GO!“ steht alles still – Gegner, Geschosse, Weltzeit und Boss-Zeit
+        // laufen nicht und Mark lässt sich nicht steuern. Gezeichnet wird die Welt schon. Pausieren hält
+        // auch den Countdown an (er läuft nur in update, und das läuft in der Pause nicht).
+        if (this.countdown > 0) {
+            this.countdown -= dt;
+            if (this.countdown <= 0) { this.countdown = 0; this.goTime = GO_SEKUNDEN; }
+            this._updateAmbientOnly(dt);
+            Input.postUpdate();
+            return;
+        }
+        if (this.goTime > 0) this.goTime = Math.max(0, this.goTime - dt);
+
+        // Boss mit Schild-Phase (Tageswelt-Regel): alle paar Sekunden wird er undurchdringlich
+        if (this.bossActive && !this.bossDefeated) {
+            const bSchild = this.enemies.find(e => e.isBoss && !e.dead && e.schildPhase);
+            if (bSchild) {
+                bSchild.schildRhythmus -= dt;
+                if (bSchild.schildRhythmus <= 0) {
+                    bSchild.schildRhythmus = BOSS_SCHILD_RHYTHM;
+                    bSchild.schildTimer = BOSS_SCHILD_DAUER;
+                }
+                if (bSchild.schildTimer > 0) bSchild.schildTimer -= dt;
+            }
+        }
 
         // Boss besiegt: epischer Stillstand – alles hält an, Mark ist sicher, dann Explosion
         if (this.bossActive && !this.bossDefeated && !this.epicFreezeActive) {
@@ -2433,10 +2676,12 @@ const Game = {
             if (!this.world.isWall(nx + c.w / 2, c.y + c.h / 2)) c.x = nx; else c.vx *= -0.5;
             if (!this.world.isWall(c.x + c.w / 2, ny + c.h / 2)) c.y = ny; else c.vy *= -0.5;
             if (c.age > 0.35 && !p.dead && c.update(dt, p)) {
-                this.coins += c.value;
-                this.levelCoins += c.value;
-                Progress.onCoin(c.value);
-                FX.text(cx, cy - 6, '+' + c.value, '#ffd23f', 10, { life: 0.6 });
+                // Tageswelt mit „doppelte-muenzen“: jeder Fund zählt doppelt (muenzFaktor in main.js)
+                const wert = Math.round(c.value * (this.muenzFaktor || 1));
+                this.coins += wert;
+                this.levelCoins += wert;
+                Progress.onCoin(wert);
+                FX.text(cx, cy - 6, '+' + wert, '#ffd23f', 10, { life: 0.6 });
                 Sound.coin();
             } else if (c.age <= 0.35) {
                 c.bobOffset += dt;
@@ -2737,6 +2982,8 @@ const Game = {
 
         // Welt (Boden, Wände)
         this.world.draw(ctx, camera);
+        // Tageswelt: ihre Emojis schweben über dem Boden und hinter allen Figuren
+        if (this.world.drawBackdrop) this.world.drawBackdrop(ctx, camera);
         FX.drawRings(ctx, camera);
         // Bodenwarnungen der Gegner (Warnkreise, Bahnen) unter allen Figuren
         for (const e of this.enemies) {
@@ -2820,6 +3067,8 @@ const Game = {
             try { e.drawOverLight(ctx, camera); } catch (err) { /* nur Deko */ }
         }
         FX.drawVignette(ctx, this.viewW, this.viewH, (this.world.palette && this.world.palette.vignette) || 0.42);
+        // Tageswelt-Regel „nebel“: Nebel am Rand des Bildschirms
+        if (this.nebelRand) this._drawNebel(ctx);
         if (this.player.hp <= 4 && !this.player.dead) FX.drawVignette(ctx, this.viewW, this.viewH, 0.25 + Math.sin(Art.time * 6) * 0.08);
         FX.drawScreenFlash(ctx, this.viewW, this.viewH);
         // Dunkelheit eines Extra-Modus (Lichtkreis um Mark), noch in Koordinaten der Spielansicht
@@ -2830,6 +3079,8 @@ const Game = {
         ctx.setTransform(this.hudScale, 0, 0, this.hudScale, 0, 0);
         if (this.state === 'PLAYING' || this.state === 'BOSS_INTRO') {
             HUD.draw(ctx, this);
+            // Start-Countdown über dem HUD: Weltname, dann 5 bis 1, dann „GO!“
+            if (this._countdownLaeuft()) this._drawCountdown(ctx);
             // Der Modus malt seine eigene Anzeige über das übliche HUD
             if (typeof Modes !== 'undefined') Modes.zeichneHud(ctx);
         }
