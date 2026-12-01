@@ -10,9 +10,11 @@ const UIProgress = {
         const b = (act, icon, label, n) => `<span class="pg-side-item">
             <button class="pg-round" data-act="${act}" aria-label="${label}">${icon}${n ? `<b class="pg-badge">${n > 99 ? '99' : n}</b>` : ''}</button>
             <span class="pg-rlab">${label}</span></span>`;
+        // Zahl am Power-Pfad-Knopf: seit 9.13.0 alles, was im Saisonpass abholbar ist (alle Bahnen).
+        const pfad = typeof Saison !== 'undefined' && Saison.abholbar ? Saison.abholbar() : Progress.pathClaimable();
         return `<div class="pg-side">
             ${b('quests', '📜', 'Quests', Progress.claimableQuests())}
-            ${b('path', '🛤️', 'Power-Pfad', Progress.pathClaimable())}
+            ${b('path', '🛤️', 'Power-Pfad', pfad)}
             ${b('power', '⚡', 'Upgrades', ups)}
         </div>`;
     },
@@ -81,23 +83,6 @@ const UIProgress = {
                 if (this._megaRewardPages(r)) return true;
             }
             this.renderQuests();
-            return true;
-        }
-        if (act === 'pathclaim') {
-            const r = Progress.claimPath();
-            if (r) {
-                Sound.powerUp();
-                // Böse Sterne und Glücksboxen werden gleich richtig geöffnet, danach zurück auf den Pfad
-                // (Wunsch von Leander, 04.10.2026; vorher stand nur oben eine gelbe Meldung)
-                const back = () => this.renderPath();
-                if (r.stars && !Game.shopRandomStarActive && UI.openBadStarNow(false, back)) return true;
-                if (r.box !== undefined && r.box !== null && typeof BoxUI !== 'undefined' && !Progress.box &&
-                    BoxUI.openNow(r.box, back)) return true;
-                // Münzen, Juwelen und Powerpunkte: Berg wie in der Glücksbox, danach zurück auf den Pfad
-                if (typeof BoxUI !== 'undefined' && BoxUI.showRewards([r], back, { head: 'Power-Pfad' })) return true;
-                UI.flashMessage('Belohnung: ' + (r.label || Progress.rewardText(r)));
-            }
-            this.renderPath();
             return true;
         }
         if (act === 'powerup') {
@@ -253,80 +238,11 @@ const UIProgress = {
     },
 
     // ── Power-Pfad ──
+    // Der Power-Pfad ist seit 9.13.0 der Saisonpass (drei Bahnen, Kauf, Saisonende, Titel):
+    // der ganze Bildschirm steht in js/saison.js, hier ist nur der Weg hinein.
     renderPath() {
-        const el = UI.screens.path;
-        const wasScroll = el.classList.contains('show') ? (el.querySelector('.pg-scroll') || {}).scrollLeft : null;
-        const reached = Progress.pathReached();
-        const claimed = Progress.pathClaimed;
-        const doneAll = reached >= PATH_STEPS;
-        const need = doneAll ? 1 : pathCost(reached + 1);
-        const base = Progress.pathTotal(reached);
-        const cur = doneAll ? need : Math.max(0, Math.min(need, Progress.xp - base));
-        const pct = Math.round(cur / need * 100);
-
-        const STEP = 104, MID = 62, AMP = 20;
-        const cx = n => (n - 1) * STEP + STEP / 2;
-        const cy = n => MID + Math.sin(n * 0.62) * AMP;
-        const rad = n => (n === PATH_STEPS ? 48 : (n % 10 === 0 ? 37 : 27));
-        const pts = [];
-        for (let n = 1; n <= PATH_STEPS; n++) pts.push([cx(n), cy(n)]);
-        const lineTo = k => {
-            if (k < 2) return '';
-            let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-            for (let i = 1; i < k; i++) {
-                const x0 = pts[i - 1][0], y0 = pts[i - 1][1], x1 = pts[i][0], y1 = pts[i][1];
-                const m = (x0 + x1) / 2;
-                d += ` C ${m.toFixed(1)} ${y0.toFixed(1)} ${m.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-            }
-            return d;
-        };
-        const width = PATH_STEPS * STEP;
-        let nodes = '';
-        for (let n = 1; n <= PATH_STEPS; n++) {
-            const r = pathReward(n);
-            const got = n <= claimed;
-            const can = !got && n <= reached;
-            const cls = (got ? ' got' : (can ? ' can' : ' locked')) + (n === PATH_STEPS ? ' b100' : (n % 10 === 0 ? ' b10' : ''));
-            const act = can ? ' data-act="pathclaim"' : ' disabled';
-            nodes += `<button class="pg-node${cls}" data-step="${n}" style="left:${(n - 1) * STEP}px; top:${(cy(n) - rad(n)).toFixed(1)}px"${act}
-                aria-label="Station ${n}: ${r.label}">
-                ${n === PATH_STEPS ? '<span class="pg-crown">👑</span>' : ''}
-                <span class="pg-circ"><b class="pg-num">${n}</b><i class="pg-ic">${Progress.rewardIcon(r)}</i>
-                    ${got ? '<s class="pg-st ok">✓</s>' : (can ? '' : '<s class="pg-st">🔒</s>')}</span>
-                <span class="pg-txt">${r.label}</span>
-                <span class="pg-ep">${Progress.pathTotal(n)} EP</span>
-            </button>`;
-        }
-        el.innerHTML = `
-            <div class="page-head">
-                <button class="btn small gray" data-act="title">◀ Zurück</button>
-                <h2>Power-Pfad</h2>
-                ${UI._chips()}
-            </div>
-            <div class="pg-level">
-                <span class="pg-level-txt">${doneAll ? `Stufe ${PATH_STEPS} · alles geschafft` : `Stufe ${reached} · ${cur}/${need} EP`}</span>
-                <span class="pg-bar big"><i style="width:${doneAll ? 100 : pct}%"></i></span>
-            </div>
-            <div class="page-body">
-                <div class="pg-scroll">
-                    <div class="pg-track" style="width:${width}px">
-                        <svg class="pg-lines" width="${width}" height="130" viewBox="0 0 ${width} 130" aria-hidden="true">
-                            <path class="pg-line" d="${lineTo(PATH_STEPS)}"></path>
-                            <path class="pg-line on" d="${lineTo(Math.max(1, reached))}"></path>
-                        </svg>
-                        ${nodes}
-                    </div>
-                </div>
-            </div>`;
-        UI.show('path');
-        const go = Math.min(PATH_STEPS, claimed + 1);
-        requestAnimationFrame(() => {
-            const scroll = el.querySelector('.pg-scroll');
-            if (!scroll) return;
-            if (wasScroll !== null && wasScroll > 0) { scroll.scrollLeft = wasScroll; return; }
-            const target = el.querySelector(`.pg-node[data-step="${go}"]`);
-            if (target) scroll.scrollLeft = Math.max(0, target.offsetLeft - scroll.clientWidth / 2 + target.offsetWidth / 2);
-        });
+        if (typeof Saison !== 'undefined' && Saison.zeige) { Saison.zeige(); return; }
+        UI.flashMessage('Der Saisonpass ist noch nicht da');
     },
 
     // ── Upgrade-Seite ──

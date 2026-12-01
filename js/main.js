@@ -250,6 +250,7 @@ const Game = {
         Input.init(this.canvas);
         this.loadSave();
         Progress.load();
+        if (typeof Saison !== 'undefined') Saison.init();
         UI.init();
         this.setState('TITLE');
         // Offline-Fähigkeit (nur auf der echten Seite, nicht beim lokalen Entwickeln)

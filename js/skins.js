@@ -363,7 +363,7 @@ const SKIN_LISTE = [
         },
     },
     {
-        id: 'juri-eis', figur: 'juri', name: 'Eis-Juri', emoji: '❄️', herkunft: 'event', hinweis: 'Event im Januar',
+        id: 'juri-eis', figur: 'juri', name: 'Eis-Juri', emoji: '❄️', herkunft: 'event', hinweis: 'Weihnachtssaison · Gold',
         text: 'Alles aus Eis, mit Schneeflocken in der Luft.',
         farben: {
             shoe: '#93d1f0', shoeInk: '#3fade4', suit: '#f5f8fa', stripe: '#9cd5f1', suitInk: '#56aad4',

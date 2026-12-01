@@ -1,0 +1,195 @@
+/* ── Saisonpass (zu js/saison.js): der Power-Pfad als Saison mit drei Bahnen ──
+   Formen und Anordnung aus den Entwürfen, Farben über CSS-Variablen je Saison
+   (--ss-bg, --ss-text, --ss-hinweis setzt js/saison.js am Bildschirm). */
+
+/* Emoji in allen Saison-Stücken in Farbe zeichnen (--font allein kennt kein Noto Color Emoji) */
+#ui .ss-ban, #ui .ss-lab, #ui .ss-leg, #ui .ss-b, #ui .ss-x, #ui .ss-pass h3, #ui .ss-pass li,
+#ui .ss-hint, #ui .ss-loot, #ui .ss-titel, #ui .ss-end, #ui .ss-note {
+    font-family: "Nunito", "Segoe UI", sans-serif, "Noto Color Emoji";
+}
+
+#scr-path {
+    background: var(--ss-bg, linear-gradient(180deg, #16305e 0%, #0d1f42 58%, #071120 100%));
+    color: var(--ss-text, #fff);
+}
+
+/* ── Kopfzeile: Saison, Restzeit, Stufe, Balken, Kaufknöpfe ── */
+#scr-path .ss-ban { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 2px 2px 0; }
+#scr-path .ss-theme { font: 900 15px var(--font); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#scr-path .ss-theme i { font-style: normal; font-size: 22px; font-family: "Noto Color Emoji"; }
+#scr-path .ss-days {
+    font: 900 11px var(--font); color: #0b1712; background: var(--ss-hinweis, #ffe14d);
+    border-radius: 99px; padding: 2px 9px; white-space: nowrap;
+}
+#scr-path .ss-lvl { font: 900 12px var(--font); color: var(--ss-hinweis, #ffe38a); white-space: nowrap; }
+#scr-path .ss-bar {
+    flex: 1 1 auto; min-width: 54px; height: 10px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16); overflow: hidden;
+}
+#scr-path .ss-bar b { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff9f1c); }
+#scr-path .ss-ban .btn.small {
+    min-height: 28px; font-size: 12px; padding: 0 9px; border-radius: 10px;
+    box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+#scr-path .ss-note {
+    flex: 0 0 auto; margin-top: 4px; font: 800 11px var(--font); color: var(--ss-hinweis, #ffe38a);
+}
+
+/* ── Der Weg: waagerecht wischen, 50 Stationen mit Silber und Gold darüber ── */
+#scr-path .ss-scroll {
+    height: 100%; min-height: 0;
+    display: flex; align-items: center;
+    overflow-x: auto; overflow-y: hidden;
+    touch-action: pan-x; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+#scr-path .ss-scroll::-webkit-scrollbar { height: 6px; }
+#scr-path .ss-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 99px; }
+#scr-path .ss-track { position: relative; flex: 0 0 auto; }
+#scr-path .ss-road { position: absolute; left: 0; top: 0; display: block; }
+#scr-path .ss-deco { position: absolute; font-family: "Noto Color Emoji"; opacity: 0.5; pointer-events: none; }
+#scr-path .ss-snow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+#scr-path .ss-snow i {
+    position: absolute; width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    animation: ss-fall var(--d) linear var(--dl) infinite;
+}
+@keyframes ss-fall {
+    from { transform: translate3d(0, -6px, 0); }
+    to { transform: translate3d(var(--w), 246px, 0); }
+}
+
+#scr-path .ss-b {
+    position: absolute; width: 54px; height: 54px; border-radius: 50%; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 32%, #4a3a20, #2a1f10);
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+#scr-path .ss-b b { font: 900 10px var(--font); color: #ffd9b0; line-height: 1; }
+#scr-path .ss-b i { font-style: normal; font-size: 19px; line-height: 1.05; font-family: "Noto Color Emoji"; }
+#scr-path .ss-b[disabled] { pointer-events: none; opacity: 0.66; }
+#scr-path .ss-b.can {
+    border-color: #ffe14d; cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.35), 0 0 18px rgba(255, 225, 77, 0.5), 0 3px 0 rgba(0, 0, 0, 0.4);
+    animation: pg-glow 1.3s ease-in-out infinite;
+}
+#scr-path .ss-b.got { border-color: #7cf2a6; opacity: 0.78; }
+#scr-path .ss-b s {
+    position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%;
+    background: #22c476; color: #06331c; font: 900 11px/18px var(--font); text-align: center; text-decoration: none;
+}
+#scr-path .ss-b.goal {
+    width: 74px; height: 74px; border-width: 4px;
+    background: radial-gradient(circle at 50% 32%, #7a5a10, #2a1f06);
+    border-color: #ffd23f; box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.3), 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+#scr-path .ss-b.goal i { font-size: 32px; }
+#scr-path .ss-b.goal b { font-size: 12px; color: #ffe14d; }
+
+#scr-path .ss-x {
+    position: absolute; width: 40px; height: 32px; border-radius: 9px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 26%, #0c1a30);
+}
+#scr-path .ss-x i { font-style: normal; font-size: 14px; line-height: 1; font-family: "Noto Color Emoji"; }
+#scr-path .ss-x small { font: 900 7.5px var(--font); color: #fff; line-height: 1.1; margin-top: 1px; }
+#scr-path .ss-x[disabled] { pointer-events: none; opacity: 0.7; }
+#scr-path .ss-x.can {
+    cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(255, 225, 77, 0.55), 0 0 14px rgba(255, 225, 77, 0.45);
+    animation: pg-glow 1.3s ease-in-out infinite;
+}
+#scr-path .ss-x.got { opacity: 0.7; }
+#scr-path .ss-x.lock { filter: saturate(0.4) brightness(0.72); cursor: pointer; }
+#scr-path .ss-x.lock::before { content: "🔒"; position: absolute; left: -6px; top: -8px; font-size: 11px; font-family: "Noto Color Emoji"; }
+
+#scr-path .ss-lab {
+    position: absolute; transform: translateX(-50%);
+    max-width: 94px; font: 800 9.5px/1.12 var(--font); text-align: center; color: var(--ss-text, #fff);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65); pointer-events: none;
+}
+#scr-path .ss-pill {
+    font-style: normal; font: 900 10px var(--font); color: #3a2a00;
+    background: var(--ss-hinweis, #ffe14d); border-radius: 99px; padding: 1px 8px; white-space: nowrap;
+}
+
+#scr-path .ss-leg {
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding-top: 2px;
+    font: 900 10px var(--font); color: var(--ss-text, #fff);
+}
+#scr-path .ss-leg span { display: flex; align-items: center; gap: 4px; }
+#scr-path .ss-leg em {
+    width: 10px; height: 10px; border-radius: 3px; display: inline-block;
+    border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 35%, #0c1a30);
+}
+#scr-path .ss-leg-hint { margin-left: auto; opacity: 0.75; }
+
+/* ── Kaufseite: drei Pässe nebeneinander ── */
+#scr-path .page-body.ss-scroll-y { overflow: auto; }
+#scr-path .ss-buy {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    align-items: stretch; padding: 6px 2px 2px; height: 100%;
+}
+#scr-path .ss-pass {
+    position: relative; display: flex; flex-direction: column; gap: 4px;
+    border-radius: 16px; padding: 8px 10px;
+    border: 3px solid var(--c);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #16305e), rgba(7, 17, 32, 0.92));
+}
+#scr-path .ss-pass h3 { font: 900 17px var(--font); display: flex; align-items: center; gap: 6px; }
+#scr-path .ss-pass h3 i { font-style: normal; font-size: 20px; font-family: "Noto Color Emoji"; }
+#scr-path .ss-pass ul { list-style: none; display: flex; flex-direction: column; gap: 2px; font: 800 11px/1.2 var(--font); }
+#scr-path .ss-pass li::before { content: "✓ "; color: #7cf2a6; font-weight: 900; }
+#scr-path .ss-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+#scr-path .ss-owned { font: 900 12px var(--font); color: #7cf2a6; }
+#scr-path .ss-hint { font: 800 10px var(--font); color: var(--ss-hinweis, #ffe38a); text-align: center; }
+#scr-path .ss-tag {
+    position: absolute; top: -9px; right: 10px; background: var(--pink); color: #fff;
+    font: 900 10px var(--font); padding: 1px 8px; border-radius: 99px;
+}
+#scr-path .ss-pass .btn.small {
+    min-height: 32px; font-size: 13px; padding: 0 12px; border-radius: 12px;
+    box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+#scr-path .ss-pass.best { box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.3), 0 0 20px rgba(255, 210, 63, 0.3); }
+
+/* ── Ende-Seite: Saison geschafft / Saison vorbei ── */
+#scr-path .ss-end {
+    flex: 1 1 auto; min-height: 0; position: relative; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+#scr-path .ss-rays {
+    position: absolute; width: 320px; height: 320px; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255, 225, 77, 0.2) 0 10deg, transparent 10deg 24deg);
+    -webkit-mask: radial-gradient(circle, #000 26%, transparent 66%);
+    mask: radial-gradient(circle, #000 26%, transparent 66%);
+}
+#scr-path .ss-big { font-size: 52px; line-height: 1; font-family: "Noto Color Emoji"; z-index: 1; }
+#scr-path .ss-end h3 { font: 900 22px var(--font); z-index: 1; }
+#scr-path .ss-sub { font: 800 11px var(--font); color: var(--ss-hinweis, #ffe38a); z-index: 1; }
+#scr-path .ss-pill.gross { font-size: 14px; padding: 3px 14px; z-index: 1; box-shadow: 0 3px 0 #a86a00; }
+#scr-path .ss-loot {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; z-index: 1;
+    max-width: 92%; font: 900 11px var(--font);
+}
+#scr-path .ss-loot span { background: rgba(0, 0, 0, 0.32); border-radius: 10px; padding: 3px 8px; }
+#scr-path .ss-end .btn { min-height: 40px; font-size: 16px; z-index: 1; margin-top: 2px; }
+
+/* ── Startseite: Titel der letzten geschafften Saison klein unter dem Spielnamen ── */
+#scr-title .ss-titel {
+    align-self: center; justify-self: center;
+    font: 900 11px var(--font); color: #3a2a00;
+    background: linear-gradient(180deg, #ffe14d, #ffb01f);
+    border-radius: 99px; padding: 1px 10px; box-shadow: 0 2px 0 #a86a00;
+    text-shadow: none;
+}
+
+@media (max-height: 420px) {
+    #scr-path .ss-theme { font-size: 14px; }
+    #scr-path .ss-lab { font-size: 9px; }
+    #scr-path .ss-big { font-size: 44px; }
+    #scr-path .ss-end h3 { font-size: 20px; }
+    #scr-path .ss-pass h3 { font-size: 15px; }
+    #scr-path .ss-pass ul { font-size: 10px; }
+}

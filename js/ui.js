@@ -139,6 +139,7 @@ const UI = {
             <div class="hero" aria-label="Figuren: zur Seite wischen"><div class="tap-hint">◀ wischen ▶</div></div>
             <div class="menu">
                 <div class="logo"><span class="l1">Mark</span><span class="l2">und die geklauten Erfindungen</span></div>
+                ${this._extHtml('titleLine')}
                 <p class="story">${this._titleCharText()}</p>
                 ${this._upgradeLine()}
                 <button class="btn big pulse" data-act="play">▶ SPIELEN</button>
