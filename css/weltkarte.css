@@ -170,3 +170,6 @@
         font-size: 18px;
     }
 }
+
+/* Überschrift in einer Zeile, damit die Karte auf kleinen Handys mehr Höhe bekommt (Claude, 01.12.2026) */
+#scr-worlds .page-head h2 { white-space: nowrap; font-size: clamp(16px, 2.6vw, 28px); min-width: 0; }

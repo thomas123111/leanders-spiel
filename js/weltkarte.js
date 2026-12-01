@@ -1651,7 +1651,10 @@ const Weltkarte = (function () {
         const h = Math.max(1, Math.round(rechteck.height));
         const takt = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
         if (w < 2 || h < 2) return false;       // unsichtbare Flaeche: nichts umstellen, nichts loeschen
-        if (w === api.w && h === api.h && takt === api.dpr) return false;
+        // Eine neu gebaute Seite bringt eine neue Leinwand in Grundgröße mit (300x150): dann immer neu einstellen,
+        // auch wenn das Feld so groß ist wie beim letzten Besuch.
+        const passt = api.cv.width === Math.round(w * takt) && api.cv.height === Math.round(h * takt);
+        if (passt && w === api.w && h === api.h && takt === api.dpr) return false;
         api.w = w; api.h = h; api.dpr = takt;
         api.cv.width = Math.round(w * takt); api.cv.height = Math.round(h * takt);
         api.cv.style.width = w + 'px'; api.cv.style.height = h + 'px';
