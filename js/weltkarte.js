@@ -62,9 +62,14 @@ const Weltkarte = (function () {
 
     // ── Farbwerkzeug ──
     function zerlegen(h) {
-        let t = String(h || '#888888').replace('#', '');
-        if (t.length === 3) t = t[0] + t[0] + t[1] + t[1] + t[2] + t[2];
-        const n = parseInt(t.slice(0, 6), 16) || 0;
+        const t = String(h || '#888888');
+        if (t[0] !== '#') {                     // rgb(...) und rgba(...) - eigene misch()-Rueckgaben
+            const z = t.match(/[\d.]+/g) || [];
+            return [z[0] | 0, z[1] | 0, z[2] | 0];
+        }
+        let k = t.slice(1);
+        if (k.length === 3) k = k[0] + k[0] + k[1] + k[1] + k[2] + k[2];
+        const n = parseInt(k.slice(0, 6), 16) || 0;
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
     function misch(a, b, anteil) {
@@ -1455,7 +1460,7 @@ const Weltkarte = (function () {
         puffer: new Map(), abgeleitet: new Map(), plaetze: [],
         off: 0, maxOff: 0, tempo: 0, drag: null,
         w: 0, h: 0, dpr: 1, ctx: null, cv: null, feld: null, karte: null, screen: null,
-        sel: 0, raf: 0, wackel: 0, wackelZeit: -9, verbunden: false, laeuft: false,
+        sel: 0, raf: 0, wackel: 0, wackelZeit: -9, verbunden: false,
     };
     // Wahrzeichen, die sich von selbst bewegen - sie kommen erst in der Bewegungs-Spur dazu
     const ANIMIERT = new Set(['zahnrad', 'windmuehle', 'luftballon', 'ufo', 'uhr', 'stundenglas', 'rad', 'pudding']);
@@ -1475,7 +1480,7 @@ const Weltkarte = (function () {
             ma: [['felsen', 60, 1, dunkler(boden[0], 0.25)], ['kristall', 150, 1.1, leit],
                  ['koralle', 214, .9, leit], ['teich', 268, .6, dunkler(boden[1], 0.25)]],
             be: 'glitzer',
-            em: deko.map((e, i) => [e, 66 + i * 62, .34 + (i % 3) * .13, 24]),
+            em: deko.map((e, i) => [e, klemm(66 + i * 62, 24, ZW - 24), .34 + (i % 3) * .13, 24]),
         };
         api.abgeleitet.set(platz, d);
         return d;
@@ -1487,7 +1492,6 @@ const Weltkarte = (function () {
         c = g; HIMMEL = d.h[1];
         malHimmel(d, x);
         if (d.hu) malHuegel(x, d.hu, HH * 0.6, 26, r);
-        if (d.hu2) malHuegel(x, d.hu2, HH * 0.68, 16, r);
         malBoden(d, x);
         for (const m of (d.ma || [])) {
             if (ANIMIERT.has(m[0])) continue;
@@ -1517,14 +1521,15 @@ const Weltkarte = (function () {
 
     function pufferBild(platz, d) {
         let e = api.puffer.get(platz);
+        if (e) api.puffer.delete(platz);        // wer gebraucht wird, bleibt vorn
         if (!e) {
             e = { cv: document.createElement('canvas') };
             e.cv.width = Math.max(1, Math.round(ZW * api.dpr));
             e.cv.height = Math.max(1, Math.round(api.h * api.dpr));
             e.g = e.cv.getContext('2d');
-            api.puffer.set(platz, e);
-            while (api.puffer.size > PUFFER_MAX) api.puffer.delete(api.puffer.keys().next().value);
         }
+        api.puffer.set(platz, e);
+        while (api.puffer.size > PUFFER_MAX) api.puffer.delete(api.puffer.keys().next().value);
         if (!e.fertig) {
             e.g.save();
             e.g.scale(api.dpr, api.dpr);
@@ -1622,18 +1627,21 @@ const Weltkarte = (function () {
         c = g; HH = api.h;
         g.save();
         g.scale(api.dpr, api.dpr);
-        g.fillStyle = '#0b1020'; g.fillRect(0, 0, api.w, api.h);
-        for (let i = i0; i <= i1; i++) {
-            const platz = api.plaetze[i];
-            const dx = Math.round(i * ZW - api.off);
-            g.drawImage(pufferBild(platz, daten(platz)), dx, 0, ZW, api.h);
-            if (!frei(platz)) { g.fillStyle = 'rgba(6,4,18,0.6)'; g.fillRect(dx, 0, ZW, api.h); }
+        try {
+            g.fillStyle = '#0b1020'; g.fillRect(0, 0, api.w, api.h);
+            for (let i = i0; i <= i1; i++) {
+                const platz = api.plaetze[i];
+                const dx = Math.round(i * ZW - api.off);
+                g.drawImage(pufferBild(platz, daten(platz)), dx, 0, ZW, api.h);
+                if (!frei(platz)) { g.fillStyle = 'rgba(6,4,18,0.6)'; g.fillRect(dx, 0, ZW, api.h); }
+            }
+            wegZeichnen(i0, i1);
+            for (let i = i0; i <= i1; i++) malBewegung(g, Math.round(i * ZW - api.off), daten(api.plaetze[i]));
+            for (let i = i0; i <= i1; i++) nadel(i);
+        } finally {                             // kein Weg darf den Massstab oder das Ziel c offen lassen
+            g.restore();
+            c = vorher;
         }
-        wegZeichnen(i0, i1);
-        for (let i = i0; i <= i1; i++) malBewegung(g, Math.round(i * ZW - api.off), daten(api.plaetze[i]));
-        for (let i = i0; i <= i1; i++) nadel(i);
-        g.restore();
-        c = vorher;
     }
 
     function groesse() {
@@ -1678,7 +1686,6 @@ const Weltkarte = (function () {
     }
     function starten() {
         if (api.raf) return;
-        api.laeuft = true;
         api.raf = requestAnimationFrame(schleife);
     }
 
@@ -1746,14 +1753,17 @@ const Weltkarte = (function () {
         el.addEventListener('pointerdown', e => {
             if (!api.cv || (e.target !== api.cv && !api.cv.contains(e.target))) return;
             if (e.target.closest && e.target.closest('.wk-karte')) return;
-            api.drag = { x: e.clientX, y: e.clientY, von: api.off, weit: 0, ziel: e.target,
+            api.drag = { x: e.clientX, y: e.clientY, von: api.off, weit: 0,
                 letzterX: e.clientX, letzterZeit: performance.now(), v: 0 };
+            if (api.cv.setPointerCapture) {
+                try { api.cv.setPointerCapture(e.pointerId); } catch (fang) { }
+            }
         }, { passive: true });
         el.addEventListener('pointermove', e => {
             const d = api.drag;
             if (!d) return;
             const dx = e.clientX - d.x;
-            if (!d.weit && Math.abs(dx) > 8) d.weit = 1;
+            if (!d.weit && (Math.abs(dx) > 8 || Math.abs(e.clientY - d.y) > 8)) d.weit = 1;
             if (d.weit) {
                 setOff(d.von - dx);
                 const jetzt = performance.now();

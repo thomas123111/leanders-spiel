@@ -202,7 +202,7 @@ const UI = {
         el.innerHTML = `
             <div class="page-head">
                 <button class="btn small gray" data-act="title">◀ Zurück</button>
-                <h2>Weltkarte</h2>
+                <h2>🗺️ Weltkarte</h2>
                 ${this._chips()}
                 <button class="btn small wk-wuerfel" data-act="random" ${max <= 0 ? 'disabled' : ''}>🎲 Überrasch mich</button>
             </div>
