@@ -140,7 +140,7 @@
         subText(kind, info) {
             const g = Game;
             if (kind === 'win') return 'Alle Welten geschafft! Du bist ein echter Held!';
-            let t = weltText(g.currentWorld) + ' · ' + info.name;
+            let t = weltKopf(g.currentWorld);
             if (kind !== 'over' && info.boss) t += ' · ' + info.boss + ' besiegt!';
             return t;
         },

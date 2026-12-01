@@ -956,7 +956,7 @@ const UI = {
         const training = Game.currentWorld === 0;
         el.innerHTML = `<div class="dialog">
             <h2>Pause</h2>
-            <div class="sub">${training ? 'Training' : weltText(Game.currentWorld) + ' · ' + worldInfo(Game.currentWorld).name}</div>
+            <div class="sub">${training ? 'Training' : weltKopf(Game.currentWorld)}</div>
             <div class="row"><button class="btn big" data-act="resume">▶ Weiter</button></div>
             <div class="row">
                 <button class="btn small blue" data-act="restart">↻ Neu starten</button>

@@ -801,7 +801,13 @@ const Game = {
         const key = this._worldRewardKey(worldNum);
         if (this.worldRewardClaims[key]) return null;
         let reward = this._worldRewardTable()[worldNum];
-        if (!reward) return null;
+        // Eine Tageswelt hat keinen Bonus zu vergeben, ihr Sieg muss aber trotzdem gebucht werden:
+        // beim naechsten Start erkennt loadSave genau an diesem Merker, dass die uebermorgen
+        // angehaengte Welt frei sein soll (TAGESWELT-SPEZ Abschnitt 3).
+        if (!reward) {
+            if (typeof tagesweltZu === 'function' && tagesweltZu(worldNum)) this.worldRewardClaims[key] = true;
+            return null;
+        }
         this.worldRewardClaims[key] = true;
         this.rewardValues[key] = 0;
         if (reward.star) this.boseStarUses = (this.boseStarUses || 0) + 1;
@@ -1256,8 +1262,7 @@ const Game = {
 
     // „Welt 66 · Zuckerwatte-Hügel“ – Nummer und Name, wie der Spieler sie sieht
     countdownTitel() {
-        const info = worldInfo(this.currentWorld);
-        return weltText(this.currentWorld) + ' · ' + ((info && info.name) || '');
+        return weltKopf(this.currentWorld);
     },
 
     // Die große, dicke, weiße Zahl (5 bis 1) oder „GO!“
@@ -1543,6 +1548,9 @@ const Game = {
                 const k = this._spawnAt(e.constructor, 120);
                 k.tempo = e.tempo; k.toughness = e.toughness;
                 k.maxHp = e.maxHp; k.hp = e.hp;
+                // Die Haertung (mehr Leben, FOE_TEMPO) tragt das Duplikat schon - ohne den Merker
+                // wuerde der Nachlauf in update() sie ein zweites Mal draufrechnen.
+                k._g1Hart = e._g1Hart; k._g1Leben = e._g1Leben;
                 if (e.isKeyGhost) k.isKeyGhost = true;
                 this._skaliereGegner(e, MINIGEGNER_FAKTOR);
                 this._skaliereGegner(k, MINIGEGNER_FAKTOR);
@@ -1905,7 +1913,9 @@ const Game = {
     },
 
     _advanceToNextWorld() {
-        // „WEITER“ folgt der normalen Weltkette und überspringt die Adventsplätze 66 bis 69
+        // „WEITER“ folgt der normalen Weltkette und überspringt die Adventsplätze 66 bis 69.
+        // Aus einer Advents-Welt fuehrt er in die Weltauswahl - die Tageswelt ist nicht sein Naechstes.
+        if (istAdventWelt(this.currentWorld)) { this.openWorldSelect(); return; }
         const next = naechsteNormaleWelt(this.currentWorld);
         if (next !== this.currentWorld && next <= Math.max(1, this.maxWorldUnlocked)) this.startWorld(next);
         else this.openWorldSelect();

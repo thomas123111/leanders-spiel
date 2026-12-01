@@ -87,6 +87,7 @@ const heutig = () => {
 
 // ── Feldprüfung (Abschnitt 4) ──
 const FARBE = /^#[0-9a-f]{6}$/;
+const EMOJI = /\p{Extended_Pictographic}/u;
 const BUCHSTABEN = /^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß -]*$/;
 function pruefe(eintrag, stand, nr) {
     const fehler = [];
@@ -101,7 +102,7 @@ function pruefe(eintrag, stand, nr) {
     if (stand.namen.indexOf(name) >= 0) fehler.push('name gibt es schon: ' + name);
     const zeichen = s => Array.from(String(s || ''));
     const emoji = zeichen(ist('emoji'));
-    if (emoji.length !== 1 || /[A-Za-z ]/.test(emoji[0] || '')) fehler.push('emoji: genau ein Emoji-Zeichen');
+    if (emoji.length !== 1 || !EMOJI.test(emoji[0] || '')) fehler.push('emoji: genau ein Emoji-Zeichen');
     if (!FARBE.test(String(ist('accent') || ''))) fehler.push('accent: #rrggbb in Kleinbuchstaben');
     for (const f of ['himmel', 'boden']) {
         const liste = ist(f);
@@ -110,7 +111,7 @@ function pruefe(eintrag, stand, nr) {
         }
     }
     const deko = ist('deko');
-    if (!Array.isArray(deko) || deko.length < 2 || deko.length > 4 || !deko.every(d => zeichen(d).length === 1 && !/[A-Za-z ]/.test(String(d)))) {
+    if (!Array.isArray(deko) || deko.length < 2 || deko.length > 4 || !deko.every(d => zeichen(d).length === 1 && EMOJI.test(String(d)))) {
         fehler.push('deko: 2 bis 4 Emoji-Zeichen');
     }
     for (const f of ['gegnerVon', 'bossVon']) {
@@ -125,7 +126,7 @@ function pruefe(eintrag, stand, nr) {
     const satz = String(ist('satz') || '');
     if (!satz || satz.length > 90) fehler.push('satz: höchstens 90 Zeichen');
     if (String(ist('datum') || '') !== heutig()) fehler.push('datum: heute, also ' + heutig());
-    if ((ist('nr') | 0) !== nr) fehler.push('nr: genau ' + nr);
+    if (!Number.isInteger(ist('nr')) || ist('nr') !== nr) fehler.push('nr: genau ' + nr + ' (ganze Zahl)');
     if (nr < 66 || nr > 99) fehler.push('nr: zwischen 66 und 99');
     return fehler;
 }
@@ -258,7 +259,7 @@ function anhaengen(eintrag) {
 function versionHochzahlen() {
     const sw = fs.readFileSync(SW_DATEI, 'utf8');
     const treffer = sw.match(/^const APP_VERSION = '([0-9]+)\.([0-9]+)\.([0-9]+)';$/m);
-    if (!treffer) abbruch('APP_VERSION in sw.js nicht gefunden');
+    if (!treffer) throw new Error('APP_VERSION in sw.js nicht gefunden');
     const alte = treffer[0].match(/'([^']+)'/)[1];
     const neu = treffer[1] + '.' + treffer[2] + '.' + (Number(treffer[3]) + 1);
     schreibe(SW_DATEI, sw.replace(treffer[0], "const APP_VERSION = '" + neu + "';"));
@@ -341,14 +342,21 @@ if (!eintrag) abbruch('nach drei Versuchen kein gueltiger Eintrag: ' + fehlerLis
 
 const geaendert = ['js/tageswelten.js', 'sw.js', 'index.html'];
 const stelleAllesWiederHer = sicherungskopie(geaendert);
-anhaengen(eintrag);
-// Selbstkontrolle: der Eintrag muss wirklich auf dem erwarteten Platz gelandet sein
-const nachher = standLaden();
-if (nachher.anzahl !== stand.anzahl + 1 || nachher.plaetze - 1 !== platz) {
+let zaehlt = null;
+try {
+    anhaengen(eintrag);
+    // Selbstkontrolle: der Eintrag muss wirklich auf dem erwarteten Platz gelandet sein
+    const nachher = standLaden();
+    if (nachher.anzahl !== stand.anzahl + 1 || nachher.plaetze - 1 !== platz) {
+        stelleAllesWiederHer();
+        abbruch(`Eintrag landete auf Platz ${nachher.plaetze - 1}, erwartet war Platz ${platz}`);
+    }
+    if (stand.anzahl > 0) zaehlt = versionHochzahlen();
+} catch (e) {
+    // Auch ein Schreib- oder Zaehlerfehler darf keine halbfertige Welt hinterlassen
     stelleAllesWiederHer();
-    abbruch(`Eintrag landete auf Platz ${nachher.plaetze - 1}, erwartet war Platz ${platz}`);
+    abbruch('abgebrochen und alle Dateien zurueckgesetzt: ' + ((e && e.message) || e));
 }
-const zaehlt = stand.anzahl > 0 ? versionHochzahlen() : null;
 console.log(`  Welt ${nr} „${eintrag.name}“, Boss „${eintrag.boss}“, Regel ${eintrag.regel}`
     + (zaehlt ? `, Version ${zaehlt.alte} -> ${zaehlt.neu}` : `, Version bleibt`));
 console.log('  Weltentest fuer Platz ' + platz + ' und 65 ...');

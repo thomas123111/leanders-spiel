@@ -26,7 +26,7 @@ const HUD = {
 
     update(dt) {
         // Der Start-Countdown läuft zuerst: bis zu seinem „GO!“ wartet das Welt-Band
-        if (this._worldBanner > 0 && !(typeof Game !== 'undefined' && Game.countdown > 0)) this._worldBanner -= dt;
+        if (this._worldBanner > 0 && !(typeof Game !== 'undefined' && Game._countdownLaeuft && Game._countdownLaeuft())) this._worldBanner -= dt;
         if (this._toast) {
             this._toast.time -= dt;
             if (this._toast.time <= 0) this._toast = null;

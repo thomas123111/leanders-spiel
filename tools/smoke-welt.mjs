@@ -126,7 +126,7 @@ vm.runInContext(`
     Game.loadSettings(); Game.loadSave(); Progress.load();
     Game.maxWorldUnlocked = LAST_WORLD;
     // Der Start-Countdown (fünf Sekunden Stillstand) ist gespielt und gezeichnet, aber er würde jeden
-    //自动 Durchlauf ausbremsen – die Weltentests starten deshalb direkt ins Spiel.
+    // den automatischen Durchlauf ausbremsen – die Weltentests starten deshalb direkt ins Spiel.
     Game.countdownSkip = true;
 `, ctx);
 
@@ -311,6 +311,24 @@ const rg = vm.runInContext(`(function () {
     if (!(Game.enemies.length > basis.gegner && groesste() < basis.breite)) {
         r.fehl.push('minigegner: ' + Game.enemies.length + ' Gegner (vorher ' + basis.gegner + '), groesste Breite ' + groesste());
     }
+    // Die Duplikate tragen die Haertung (mehr Leben, FOETEMPO) schon: ohne den Merker rechnete der
+    // Nachlauf im update() sie ein zweites Mal drauf - dann waeren die Zwillinge ungleich.
+    die = Game.enemies.filter(e => !e.isBoss);
+    die._pruefe = (function (liste) {
+        const gruppen = {};
+        for (const e of liste) {
+            const k = e.constructor.name + '|' + Math.round(e.maxHp || 0) + '|' + Math.round((e.tempo || 1) * 100);
+            gruppen[k] = (gruppen[k] || 0) + 1;
+        }
+        return {
+            ungehaertet: liste.filter(e => !e._g1Hart).length,
+            ungleich: Object.keys(gruppen).filter(k => gruppen[k] % 2),
+        };
+    })(die);
+    if (die._pruefe.ungehaertet || die._pruefe.ungleich.length) {
+        r.fehl.push('minigegner: ' + die._pruefe.ungehaertet + ' Gegner ungehaertet, ungleiche Zwillinge: '
+            + (die._pruefe.ungleich.slice(0, 3).join(' | ') || 'keine'));
+    } else r.befund.push(die.length + ' Gegner paarweise, beide mit gleichem Leben und Tempo');
     mit('schnelle-gegner');
     if (!(schnellste() > basis.tempo * 1.3)) {
         r.fehl.push('schnelle-gegner: schnellstes Tempo ' + schnellste() + ' statt ueber ' + (basis.tempo * 1.3).toFixed(2));
@@ -741,12 +759,78 @@ const st = vm.runInContext(`(function () {
     speichern({ world: 1, maxWorld: 66 });
     if (Game.maxWorldUnlocked !== 65) r.fehl.push('ein Advents-Platz als Maximum oeffnet ' + Game.maxWorldUnlocked + ' statt 65');
     else r.befund.push('Advents-Platz als Maximum bleibt bei Welt 65');
+    // Der Sieg ueber die heutige Tageswelt muss als „geschafft“ gebucht werden: beim naechsten Start
+    // erkennt loadSave genau an diesem Merker, dass die dann angehaengte Welt offen sein soll.
+    speichern({ world: 65, maxWorld: 70 });
+    Game.currentWorld = 70; Game.activeMode = null; Game.enemies = [];
+    Game._onBossDefeated();
+    if (!Game.worldRewardClaims.w70) {
+        r.fehl.push('Sieg ueber ' + weltText(70) + ' bucht keinen Merker w70 - die Welt von morgen bliebe zu');
+    } else r.befund.push('Sieg ueber ' + weltText(70) + ' ist gebucht (Merker w70)');
+    if (Game.maxWorldUnlocked !== 70) r.fehl.push('Sieg ueber ' + weltText(70) + ' oeffnet Platz ' + Game.maxWorldUnlocked + ' - heute gibt es keine weitere Welt');
     return r;
 })()`, ctx);
 if (gameErrors.length) st.fehl.push('abgefangene Spielfehler: ' + [...new Set(gameErrors)].slice(0, 3).join(' || '));
 if (st.fehl.length) failed++;
 console.log(`${st.fehl.length ? 'FEHLER' : 'OK  '} Weltuenbergang: `
     + (st.fehl.length ? st.fehl.join('; ') : st.befund.join(', ')));
+
+// ── Morgen: eine zweite Tageswelt kommt hinten an ──
+// Reine Datenrechnung in einer zweiten Umgebung: utils und data ueber der echten Tageswelt-Datei,
+// aber mit einer zweiten Welt mehr. Zeigt, dass die Kette 70 -> 71 („Welt 66“ -> „Welt 67“) traegt.
+const morgen = vm.createContext({ console, Date, Math, JSON, Number, String, Array, Object, isNaN });
+// Reihenfolge wie im Spiel: die echte Tageswelt-Datei, dahinter die zweite Welt, erst dann data.js -
+// das Anhaengen an WORLDS bleibt also der echte Code aus js/data.js.
+for (const n of ['utils', 'tageswelten']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/' + n + '.js'), 'utf8'), morgen, { filename: 'js/' + n + '.js' });
+}
+vm.runInContext(`TAGESWELTEN.push({ nr: 67, datum: '2099-01-01', name: 'Sternenwiese', emoji: '\u{1F31F}',
+    accent: '#ff00ff', himmel: ['#000000', '#111111'], boden: ['#222222', '#333333'],
+    deko: ['\u{1F31F}', '\u{2728}'], gegnerVon: 'jellyfish', bossVon: 'penguin',
+    boss: 'Seestern-Koenig', regel: 'rueckenwind', satz: 'Zweite Tageswelt fuer diesen Test.', theme: 'tageswelt' });`,
+    morgen, { filename: 'zweite Tageswelt' });
+vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8'), morgen, { filename: 'js/data.js' });
+const du = vm.runInContext(`(function () {
+    const fehl = [];
+    if (LAST_WORLD !== 71) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt 71');
+    if (ALLE_WELTEN !== 71) fehl.push('ALLE_WELTEN ' + ALLE_WELTEN + ' statt 71');
+    if (SIEG_WELT !== 65) fehl.push('SIEG_WELT ' + SIEG_WELT + ' statt 65');
+    if (naechsteNormaleWelt(70) !== 71) fehl.push('auf Platz 70 folgt ' + naechsteNormaleWelt(70) + ' statt 71');
+    if (!hatWeitereWelt(70)) fehl.push('nach Platz 70 heisst es „keine weitere Welt“');
+    if (weltAnzeige(71) !== 67) fehl.push('Platz 71 heisst Welt ' + weltAnzeige(71) + ' statt Welt 67');
+    if (weltText(71) !== 'Welt 67') fehl.push('Titel von Platz 71: ' + weltText(71));
+    if (weltText(70) !== 'Welt 66') fehl.push('Titel von Platz 70: ' + weltText(70));
+    if (weltAnzeige(65) !== 65) fehl.push('Platz 65 heisst Welt ' + weltAnzeige(65) + ' statt Welt 65');
+    if (weltKopf(71) !== 'Welt 67 \u00b7 Sternenwiese') fehl.push('Kopf von Platz 71: ' + weltKopf(71));
+    // Advents-Welten haben keine Zahl: ihr Kopf nennt den Namen genau einmal
+    if (weltKopf(66) !== worldInfo(66).name) fehl.push('Kopf der Adventswelt 66: ' + weltKopf(66));
+    if (weltKopf(70) !== 'Welt 66 \u00b7 ' + worldInfo(70).name) fehl.push('Kopf von Platz 70: ' + weltKopf(70));
+    if (NORMALE_WELTEN[NORMALE_WELTEN.length - 1] !== 71) fehl.push('die Reihenfolge endet mit ' + NORMALE_WELTEN[NORMALE_WELTEN.length - 1]);
+    return { fehl, letzte: LAST_WORLD, naechster: naechsteNormaleWelt(70) };
+})()`, morgen);
+// Ohne jede Tageswelt (der Ausgangszustand eines frischen Zweigs) darf die Lücke nichts verschieben.
+const leer = vm.createContext({ console, Date, Math, JSON, Number, String, Array, Object, isNaN });
+for (const n of ['utils', 'tageswelten']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/' + n + '.js'), 'utf8'), leer, { filename: 'js/' + n + '.js' });
+}
+vm.runInContext('TAGESWELTEN.length = 0;', leer, { filename: 'leere Tageswelt-Datei' });
+vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8'), leer, { filename: 'js/data.js' });
+const ol = vm.runInContext(`(function () {
+    const fehl = [];
+    if (TAGESWELT_AB !== 0) fehl.push('TAGESWELT_AB ' + TAGESWELT_AB + ' statt 0');
+    if (LAST_WORLD !== 65) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt 65');
+    if (weltAnzeige(65) !== 65) fehl.push('Platz 65 heisst Welt ' + weltAnzeige(65) + ' statt Welt 65');
+    if (weltAnzeige(30) !== 30) fehl.push('Platz 30 heisst Welt ' + weltAnzeige(30) + ' statt Welt 30');
+    if (weltText(66) !== worldInfo(66).name) fehl.push('Adventswelt ohne Tageswelten: ' + weltText(66));
+    if (naechsteNormaleWelt(65) !== 65) fehl.push('nach Platz 65 kommt ' + naechsteNormaleWelt(65));
+    return { fehl };
+})()`, leer);
+if (du.fehl.length || ol.fehl.length) failed++;
+console.log(`${du.fehl.length ? 'FEHLER' : 'OK  '} Morgen (zwei Tageswelten): `
++ (du.fehl.length ? du.fehl.join('; ')
+    : `letzte Welt ist Platz ${du.letzte}, nach Platz 70 (Welt 66) kommt Platz ${du.naechster} (Welt 67)`));
+console.log(`${ol.fehl.length ? 'FEHLER' : 'OK  '} Ohne Tageswelt: `
+    + (ol.fehl.length ? ol.fehl.join('; ') : 'Welt 65 bleibt die letzte und heisst Welt 65, die Luecke verschiebt nichts'));
 
 console.log(failed ? `${failed} von ${worlds.length} Welten mit Fehlern` : `Alle ${worlds.length} Welten in Ordnung`);
 process.exitCode = failed ? 1 : 0;

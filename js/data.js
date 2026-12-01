@@ -84,7 +84,7 @@ const TAGESWELTEN_LISTE = (typeof TAGESWELTEN === 'undefined' || !Array.isArray(
     ? [] : TAGESWELTEN;
 for (const w of TAGESWELTEN_LISTE) WORLDS.push(Object.assign({ theme: 'tageswelt' }, w));
 // Erster Platz mit Tageswelt-Aussehen (70), 0 solange es keine Tageswelt gibt.
-const TAGESWELT_AB = WORLDS.findIndex(w => w && w.theme === 'tageswelt');
+const TAGESWELT_AB = Math.max(0, WORLDS.findIndex(w => w && w.theme === 'tageswelt'));
 // Die Plätze der vier Advents-Welten (66 bis 69) – ihre Zahl ist die Grösse der Lücke.
 const ADVENT_PLAETZE = WORLDS.reduce((liste, w, i) => (w && w.advent ? (liste.push(i), liste) : liste), []);
 
@@ -115,7 +115,8 @@ function worldInfo(n) {
 function weltAnzeige(n) {
     const i = n | 0;
     if (i <= 0 || istAdventWelt(i)) return 0;
-    return i < (TAGESWELT_AB || 1) ? i : i - ADVENT_PLAETZE.length;
+    // Vor dem Tageswelt-Block (und ohne jeden Tageswelt-Eintrag) bleibt die Zahl der Platz selbst.
+    return TAGESWELT_AB > 0 && i >= TAGESWELT_AB ? i - ADVENT_PLAETZE.length : i;
 }
 
 // Der Titel einer Welt für alle Texte: „Welt 66“, für den Trainingplatz „Training“, für eine
@@ -125,6 +126,15 @@ function weltText(n) {
     if (i <= 0) return 'Training';
     const zahl = weltAnzeige(i);
     return zahl ? 'Welt ' + zahl : String(worldInfo(i).name || '');
+}
+
+// Der Titel fuer Ueberschriften (Pause, Endseite, Countdown): „Welt 66 · Zuckerwatte-Huegel“.
+// Advents-Welten haben keine Zahl und weltText liefert schon ihren Namen - dort wird er nicht zweimal gesetzt.
+function weltKopf(n) {
+    const titel = weltText(n);
+    const info = worldInfo(n);
+    const name = String((info && info.name) || '');
+    return name && titel.indexOf(name) < 0 ? titel + ' · ' + name : titel;
 }
 
 // Rückweg Zahl -> Platz (Anzeigename einer Tageswelt liegt wegen der Lücke vier höher)
@@ -169,8 +179,11 @@ function tagesweltZu(n) {
     return w && w.theme === 'tageswelt' ? w : null;
 }
 
-// Platz der ersten Welt mit diesem Aussehen (Gegner und Boss einer Tageswelt kommen daher), 0 wenn keine
+// Platz der ersten Welt mit diesem Aussehen (Gegner und Boss einer Tageswelt kommen daher), 0 wenn keine.
+// Das Tageswelt-Aussehen ist nie eine Vorlage: sonst ruft sich der Tageswelt-Zweig in
+// Game._spawnWorldContent ueber gegnerVon/bossVon selbst wieder auf.
 function weltMitTheme(theme) {
+    if (theme === 'tageswelt') return 0;
     for (let i = 1; i < WORLDS.length; i++) {
         if (!WORLDS[i].advent && WORLDS[i].theme === theme) return i;
     }
