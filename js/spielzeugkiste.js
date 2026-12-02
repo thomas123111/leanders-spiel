@@ -422,7 +422,7 @@ const SzkArt = {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(Math.sin(spin) * 0.26);
-        Art.shape(c => {
+        Art.shape(ctx, c => {
             c.moveTo(-r, -r * 0.3);
             c.lineTo(r, -r * 0.3);
             c.lineTo(0, r);
@@ -559,7 +559,7 @@ class SzkKreisel extends Projectile {
     // Schleifspur auf dem Holzboden (unter allen Figuren)
     drawUnder(ctx, camera) {
         const p = camera.worldToScreen(this.x, this.y);
-        Art.ring(ctx, p.x, p.y + this.radius * 0.6, Art.alpha(this.col, 0.35), 1.4, 0.45);
+        Art.ring(ctx, p.x, p.y + this.radius * 0.6, this.radius * 0.9, Art.alpha(this.col, 0.45), 1.4);
     }
 }
 
