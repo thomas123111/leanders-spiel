@@ -1453,6 +1453,41 @@ const Weltkarte = (function () {
             ma: [['damm', 150, 1.2], ['teich', 60, 1.1, '#3f7a8a'], ['baum', 240, 1.1, '#3f7a44'],
                  ['schilf', 274, .8]],
             be: 'blubber', em: [['🦫', 212, .55, 24]] },
+        // Welten 67 bis 72 (Plaetze 71 bis 76) – Gegenden nach WELTEN-SPEZ Abschnitt 2 (Entwurf Claude).
+        // 71 Flammenhof: glühender Bauernhof – rote Scheune mit glimmendem Dach, rauchende Heuballen,
+        // Lavapfützen statt Wasser, verkohlter Zaun, Funkenflug.
+        71: { h: ['#3a0f08', '#c0401a'], hu: '#5a1c0e', b: ['#7a3a12', '#3a1a0a'], ak: '#ff8a2b',
+            ma: [['haus', 150, 1.3, '#8a2418'], ['heuballen', 60, 1.1], ['lava', 214, .9],
+                 ['zaun', 274, .8, '#2a1408'], ['felsen', 104, .7, '#3a1a10']],
+            be: 'funken', qu: [[64, .34], [196, .3], [262, .26]], em: [['🐔', 212, .6, 26]] },
+        // 72 Koboldschlucht: enge dunkle Schlucht – Felsspalten, lila Kristalle, krumme Holzbruecken,
+        // Pilzlaternen, Schattenwolken am Boden.
+        72: { h: ['#0e0820', '#2a1a4a'], hu: '#1c1030', b: ['#2a1a3a', '#120a1e'], ak: '#c9a8ff',
+            ma: [['canyon', 150, 1.2], ['kristall', 60, 1.1, '#c9a8ff'], ['bogen', 214, 1, '#3a2a4a'],
+                 ['pilz', 274, .9, '#b07aff'], ['hoehle', 104, .9, '#1c1030']],
+            be: 'nebel', em: [['💎', 212, .55, 22]] },
+        // 73 Monsterstadt: krumme bunte Hauser, Augen in den Fenstern, Konfetti und Glibber Strassen,
+        // ein Turm mit zahnduermen Dach.
+        73: { h: ['#2a1a5a', '#7a3aa8'], hu: '#4a2a7a', b: ['#5a3a8a', '#2a1a4a'], ak: '#ff8ad8',
+            ma: [['haus', 60, 1.2, '#ff8ad8'], ['haus', 214, 1.4, '#3aa7ff'], ['turm', 150, 1.3, '#5fe04a'],
+                 ['augen', 274, .9, '#ffe14d'], ['pilz', 104, 1, '#ff5aa0']],
+            be: 'konfetti', em: [['👹', 212, .55, 26]] },
+        // 74 Yetigipfel: Gipfel ueber den Wolken – Bergkamm, Gletscher, Eishaehle mit Zapfen, Felsgrate.
+        74: { h: ['#4a7ac8', '#a8d8ff'], hu: '#8ab8e0', b: ['#eaf6ff', '#b8d8f0'], ak: '#a8d8ff',
+            ma: [['berg', 150, 1.4, '#cfe4f6'], ['stalaktiten', 60, 1.1, '#9fd8ff'], ['eisberg', 214, 1],
+                 ['felsen', 274, .8, '#b8d0e6'], ['iglu', 104, .8]],
+            be: 'schnee', em: [['🏔️', 212, .5, 26]] },
+        // 75 Saurierklippen: Urzeit-Klippen – Schichtfels, Farn, Gelege mit Eiern, rauchender Vulkan.
+        75: { h: ['#ff9a5a', '#ffcf8a'], hu: '#a87a4a', b: ['#a87a4a', '#5a3a20'], ak: '#ff9a5a',
+            ma: [['vulkan', 150, 1.1, '#4a2a18'], ['farn', 60, 1.3], ['eier', 214, 1],
+                 ['felsen', 274, .9, '#7a5a3a'], ['palme', 104, 1.1, '#3f7a44']],
+            be: 'rauch', qu: [[150, .3]], em: [['🦕', 212, .5, 26]] },
+        // 76 Geisterturnier: verlassene Turnieranlage bei Vollmond – Festung und Torbogen, Planke,
+        // Tribuene (Zelt), gruen leuchtende Geistertorchen, Nebel ueber der Bahn.
+        76: { h: ['#0a1424', '#1f3a4a'], hu: '#22303a', b: ['#4a5a4a', '#1a241e'], ak: '#3aff9a',
+            ma: [['festung', 150, 1.2, '#1c2a28'], ['torbogen', 60, 1.1, '#2a3a34'], ['zelt', 214, 1, '#3a4a44'],
+                 ['zaun', 274, .8, '#2a3a30'], ['mond', 104, .9]],
+            be: 'nebel', em: [['⚔️', 212, .5, 24]] },
     };
 
     // ── Zustand ──

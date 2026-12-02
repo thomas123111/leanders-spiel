@@ -56,18 +56,29 @@ function standLaden() {
     }
     // const-Vereinbarungen werden keine Eigenschaften des Kontexts – die Werte holt ein Ausdruck
     const globale = vm.runInContext('(typeof WORLDS === "undefined" ? [] : WORLDS)'
-        + ' ; [typeof WORLDS === "undefined" ? [] : WORLDS, typeof TAGESWELTEN === "undefined" ? [] : TAGESWELTEN]', ctx);
-    const [welten, tages] = globale;
+        + ' ; [typeof WORLDS === "undefined" ? [] : WORLDS, typeof TAGESWELTEN === "undefined" ? [] : TAGESWELTEN,'
+        + ' typeof ADVENT_PLAETZE === "undefined" ? [] : ADVENT_PLAETZE]', ctx);
+    const [welten, tages, advent] = globale;
     const themen = [];
     const namen = [];
     const bosse = [];
-    for (let i = 1; i <= 65 && i < welten.length; i++) {
+    // Hoechste vergebene Nummer ALLER normalen Welten: die handgebauten 1 bis 65 zahlen ueber ihren Platz,
+    // die neuen handgebauten ab 67 und alle Tageswelten ueber ihr Feld nr. Namen und Bossnamen der neuen
+    // Welten kommen dazu, sonst erfindet das Modell eine Welt zweimal.
+    let hoechsteNr = 0;
+    for (let i = 1; i < welten.length; i++) {
         const w = welten[i];
-        if (!w || w.advent || w.theme === 'tageswelt') continue;
-        if (w.theme && themen.indexOf(w.theme) < 0) themen.push(w.theme);
-        if (w.name) namen.push(w.name);
-        if (w.boss) bosse.push(w.boss);
+        if (!w || w.advent) continue;
+        if (!w.nr && i > hoechsteNr) hoechsteNr = i;
+        if (w.nr > hoechsteNr) hoechsteNr = w.nr;
+        if (i <= 65 && w.theme !== 'tageswelt' && w.theme && themen.indexOf(w.theme) < 0) themen.push(w.theme);
+        // Die Tageswelten unten stehen schon in ihrer eigenen Datei – ihre Namen kommen von dort
+        if (w.theme !== 'tageswelt') {
+            if (w.name) namen.push(w.name);
+            if (w.boss) bosse.push(w.boss);
+        }
     }
+    for (const t of tages) if (t.nr > hoechsteNr) hoechsteNr = t.nr;
     for (const t of tages) {
         if (t.name) namen.push(t.name);
         if (t.boss) bosse.push(t.boss);
@@ -76,6 +87,8 @@ function standLaden() {
         daten: tages,
         anzahl: tages.length,
         plaetze: welten.length,
+        hoechsteNr,
+        luecke: advent.length,          //Plaetze 66 bis 69 = Advent, deshalb ist Platz = Nummer + 4
         themen, namen, bosse,
     };
 }
@@ -305,12 +318,15 @@ function weltTest(platz) {
 
 // ── Ablauf ──
 const stand = standLaden();
-const nr = 66 + stand.anzahl;
+// Naechste Nummer = hoechste vergebene Nummer aller normalen Welten plus 1 (mit den Welten 67 bis 72 also 73).
+const nr = stand.hoechsteNr + 1;
 if (nr > 99) {
     console.log('Welt 99 erreicht');
     process.exit(0);
 }
-const platz = stand.plaetze;          // die Tageswelten kommen hinter die Advents-Welten
+// Platz = Nummer + 4: die vier Adventsplätze 66 bis 69 sind die Lücke, kein Platz einer vorhandenen Welt
+// verschiebt sich. Mit Welt 73 ist das Platz 77 – hinter den sechs neuen handgebauten Welten.
+const platz = nr + stand.luecke;
 // Für denselben Tag gibt es genau eine Welt (der tägliche Lauf prüft das vorher, hier die Sicherung)
 if (stand.daten.some(d => String(d.datum || '') === heutig()) && process.argv.indexOf('--erneut') < 0) {
     console.log('Fuer ' + heutig() + ' gibt es schon eine Tageswelt. Nochmal mit --erneut.');

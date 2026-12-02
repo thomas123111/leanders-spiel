@@ -22,11 +22,25 @@ const LEVELS = [TUTORIAL_LEVEL, WORLD1_LEVEL, WORLD2_LEVEL, WORLD3_LEVEL, WORLD4
     WORLD62_LEVEL, WORLD63_LEVEL, WORLD64_LEVEL, WORLD65_LEVEL,
     WORLD66_LEVEL, WORLD67_LEVEL, WORLD68_LEVEL, WORLD69_LEVEL];
 
-// Tageswelten (ab Platz 70): jede bekommt ihre eigene Karte, für immer dieselbe (der Seed folgt dem
+// Welten 67 bis 72 (Flammenhof bis Geisterturnier): ihre Karte kommt auf den Platz aus ihren Daten
+// (Platz = Nummer + 4), nicht auf einen Feldstand der Liste – sonst rueckte alles zusammen, sobald eine
+// Tageswelt dazu kommt oder fehlt. Welt 66 der Tageswelten belegt weiter Platz 70.
+const NEUE_WELTEN_KARTEN = {
+    flammenhof: FLAMMENHOF_LEVEL, koboldschlucht: KOBOLDSCHLUCHT_LEVEL, monsterstadt: MONSTERSTADT_LEVEL,
+    yetigipfel: YETIGIPFEL_LEVEL, saurierklippen: SAURIERKLIPPEN_LEVEL, geisterturnier: GEISTERTURNIER_LEVEL,
+};
+if (typeof WELTEN_AB_66 !== 'undefined') {
+    WELTEN_AB_66.forEach((w) => {
+        const platz = weltPlatz(w.nr), karte = NEUE_WELTEN_KARTEN[w.theme];
+        if (platz > 0 && karte) LEVELS[platz] = karte;
+    });
+}
+
+// Tageswelten (Platz = Nummer + 4): jede bekommt ihre eigene Karte, für immer dieselbe (der Seed folgt dem
 // Platz). Gebaut in js/world.js, damit tools/pruefe-karten.mjs dieselbe Karte pruefen kann.
 if (typeof TAGESWELTEN_LISTE !== 'undefined') {
-    TAGESWELTEN_LISTE.forEach((w, i) => {
-        const platz = TAGESWELT_AB + i;
+    TAGESWELTEN_LISTE.forEach((w) => {
+        const platz = weltPlatz(w.nr);
         if (platz > 0) LEVELS[platz] = tagesweltLevel(platz);
     });
 }
@@ -794,6 +808,13 @@ const Game = {
             67: { label: 'TANNENBAUM-SCHLÄGER', coins: 0, jewels: 0, item: 'unlockedFirBeater' },
             68: { label: 'KONFETTI-HAMMER', coins: 0, jewels: 0, item: 'unlockedConfettiHammer' },
             69: { label: 'LICHTERKETTEN-SCHWANZ', coins: 0, jewels: 0, item: 'unlockedLightChainTail' },
+            // Welten 67 bis 72 (Plaetze 71 bis 76): 300 Münzen, kein Upgrade (WELTEN-SPEZ Abschnitt 1).
+            71: { label: '300 MUENZEN', coins: 300, jewels: 0 },
+            72: { label: '300 MUENZEN', coins: 300, jewels: 0 },
+            73: { label: '300 MUENZEN', coins: 300, jewels: 0 },
+            74: { label: '300 MUENZEN', coins: 300, jewels: 0 },
+            75: { label: '300 MUENZEN', coins: 300, jewels: 0 },
+            76: { label: '300 MUENZEN', coins: 300, jewels: 0 },
         };
     },
 
@@ -1522,6 +1543,15 @@ const Game = {
             case 67: add(GlitterTree, 22); keyCarrier(GlitterTree); chests(10); break;
             case 68: add(Wichtel, 23); keyCarrier(Wichtel); chests(10); break;
             case 69: add(NastySanta, 22); keyCarrier(NastySanta); chests(11); break;
+            // Welten 67 bis 72 (Plaetze 71 bis 76): Ideen von Leander (02.12.2026), Figuren noch Platzhalter
+            // in js/flammenhof.js, js/koboldschlucht.js, js/monsterstadt.js, js/yetigipfel.js,
+            // js/saurierklippen.js, js/geisterturnier.js. Der Schluesseltraeger hat dort eine eigene Klasse.
+            case 71: add(FlhHuhn, 22); keyCarrier(FlhGoldHuhn); chests(10); break;
+            case 72: add(KbsKobold, 22); keyCarrier(KbsLaternenkobold); chests(10); break;
+            case 73: add(MstMonster, 21); keyCarrier(MstDreiauge); chests(10); break;
+            case 74: add(YtgYeti, 21); keyCarrier(YtgEiszapfenyeti); chests(10); break;
+            case 75: add(SkfSaurier, 23); keyCarrier(SkfGoldflug); chests(10); break;
+            case 76: add(GtrRitter, 22); keyCarrier(GtrSchwarzritter); chests(11); break;
         }
         this._applyDifficulty(schwerWelt || worldNum, diff);
     },
@@ -1763,6 +1793,10 @@ const Game = {
             58: BossGiantArmadillo, 59: BossBatMother, 60: BossGiantHamster, 61: BossGrizzly,
             62: BossSeaDragon, 63: BossMermaidQueen, 64: BossGreatOwl, 65: BossBeaverEngineer,
             66: BossCrumbKing, 67: BossTopStarTree, 68: BossHeadWichtel, 69: BossSledKingFrost,
+            // Welten 67 bis 72 (Plaetze 71 bis 76): die Platzhalter-Bosse erben das Angriffsschema des
+            // Bosses, der am besten zu ihrem Aussehen passt (gebaut in js/flammenhof.js bis js/geisterturnier.js).
+            71: FlhGlutbello, 72: KbsRiesenkobold, 73: MstRiesenmonster, 74: YtgRiesenyeti,
+            75: SkfRiesensaurier, 76: GtrRiesenritter,
         };
         // Welt 11/12 bekommen eigene Boss-Varianten (Pixel-Roboter, Sternen-Ritter), falls vorhanden
         if (typeof BossPixelRobot !== 'undefined') bosses[11] = BossPixelRobot;

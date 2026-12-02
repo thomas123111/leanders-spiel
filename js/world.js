@@ -931,6 +931,80 @@ const WORLD_THEMES = {
         deco: [['snowmound', 2], ['sparkle', 2.4], ['paper', 1.2], ['cone', 1.2], ['frost', 1], ['star', 0.9]], rate: 0.32,
         petals: ['#ffffff', '#9fd8ff', '#7fe0c8', '#ffd23f'], sk: 'snowballs', win: 'stonelantern', glow: '#cfe8ff',
     },
+    // ── Die sechs neuen Welten (67 bis 72, Geruest – Aussehen nach den Entwurfsbildern) ──
+    // Welt 67: Flammenhof – glimmender Hof, Ascheboden, Woende aus verbranntem Holz, Lavapfuetzen
+    // statt Wasser, Funken und Glut am Boden (Boss-Raum: der ausgebrannte Stall).
+    flammenhof: {
+        void: '#2a0c06', vignette: 0.36, shade: '#4a1a0a', fs: 'rock', floor: ['#8a4a1c', '#7a3a12'],
+        ws: 'strata', lava: true, wall: '#8a2a1a', wallF: '#4a1208', accent: '#ff8a2b',
+        tints: ['#9a5a24', '#8a4c1c', '#a86428', '#7a4216'],
+        deep: 0.36, deepCol: '#5a1c08', arena: '#c05a2a',
+        bush: ['#5a2a10', '#7a3a14', '#c07a2a'], bx: 'none',
+        water: 'lava', wc: ['#7a1a00', '#ff6a1f', '#ffd23f'], poolGlow: [22, 0.22], bone: '#f6dcae', pad: '#ff8a2b',
+        deco: [['ember', 1.8], ['ash', 1.4], ['glowcrack', 1.2], ['crack', 1], ['pebble', 0.9], ['cone', 0.6]], rate: 0.3,
+        sk: 'lantern', win: 'lava', glow: '#ffb21f', dark: 0.3, darkCol: '#1a0602',
+    },
+    // Welt 68: Koboldschlucht – enge dunkle Schlucht, Felswaende mit lila Kristallen, pilzleuchtende
+    // Buesche, Schattenpfuetzen (Boss-Raum: die Schatzhoehle).
+    koboldschlucht: {
+        void: '#07040f', vignette: 0.5, shade: '#150c24', fs: 'rock', floor: ['#2f2140', '#291c38'],
+        ws: 'rock', wall: '#4a2a6a', wallF: '#241238', accent: '#c9a8ff',
+        tints: ['#382749', '#2f2140', '#422f56', '#271b36'],
+        deep: 0.5, deepCol: '#0a0620', arena: '#6a4a9a',
+        bush: ['#2a1a3a', '#3f2a58', '#a877ff'], bx: 'glow', bxc: ['#b07aff', '#7fe0ff', '#ffffff'],
+        water: 'potion', wc: ['#2a1060', '#7a3ad8', '#f0d8ff'], poolGlow: [20, 0.2], bone: '#e8dcff', pad: '#b07aff',
+        deco: [['crystal', 1.6], ['glowshroom', 1.3], ['shard', 1.1], ['puddle', 1], ['pebble', 0.9], ['sparkle', 0.8]], rate: 0.3,
+        sk: 'lantern', win: 'crystal', glow: '#c8a0ff', dark: 0.5, darkCol: '#04020a',
+    },
+    // Welt 69: Monsterstadt – krumme bunte Hauser als Waende, Augen in den Fenstern, Konfetti und
+    // Glibberpfuetzen am Boden, bunte Buesche wie Fellbuendel (Boss-Raum: der Monster- Ring).
+    monsterstadt: {
+        void: '#1a0a34', vignette: 0.26, shade: '#2f1a58', fs: 'blotch', floor: ['#6a44a8', '#5f3c9c'],
+        ws: 'blocks', wall: '#ff8ad8', wallF: '#a12a5a', accent: '#ff8ad8',
+        tints: ['#7a50b8', '#6f48ac', '#8a5cc4', '#64409e'],
+        deep: 0.4, deepCol: '#2a0f5a', arena: '#c07ae0',
+        bush: ['#3aa7ff', '#5fe04a', '#ffe14d'], bx: 'eyes', bxc: ['#ffffff', '#ffe14d'],
+        water: 'goo', wc: ['#a12a5a', '#ff5aa0', '#ffd0e8'], bone: '#fff0d8', pad: '#ffe14d',
+        deco: [['petal', 1.4], ['star', 1.2], ['ball', 1.1], ['heart', 0.9], ['cap', 0.8], ['spring', 0.7]], rate: 0.32,
+        petals: ['#ffe14d', '#ff5aa0', '#5fe04a', '#3aa7ff'], sk: 'balls', win: 'rainbow', glow: '#ff8ad8',
+    },
+    // Welt 70: Yetigipfel – Gipfel ueber den Wolken, Schnee als Boden, Waende aus blauem Eis,
+    // Gletscherspalten (Wasser), Eiskristalle und Frost am Boden (Boss-Raum: die Eishoehle).
+    yetigipfel: {
+        void: '#0a2440', vignette: 0.22, shade: '#1a4066', fs: 'snow', floor: ['#eaf6ff', '#dcecf8'],
+        ws: 'ice', wall: '#bfe4ff', wallF: '#6fa8d0', accent: '#a8d8ff',
+        tints: ['#f2faff', '#e6f3fd', '#ffffff', '#d8e9f6'],
+        deep: 0.5, deepCol: '#2f6aa8', arena: '#cfe8ff', floes: true,
+        bush: ['#7fb8d8', '#a8d4e8', '#e8f6ff'], bx: 'snow', bxc: ['#ffffff', '#bfefff'],
+        water: 'water', wc: ['#2f7ac0', '#7fd8ff', '#e8faff'], bone: '#ffffff', pad: '#7fd8ff',
+        deco: [['frost', 1.6], ['icecrack', 1.3], ['crystal', 1.1], ['snowmound', 1], ['pebble', 0.8], ['shard', 0.7]], rate: 0.32,
+        petals: ['#ffffff', '#bfefff', '#9fd8ff'], sk: 'snowballs', win: 'crystal', glow: '#bfefff',
+    },
+    // Welt 71: Saurierklippen – Urzeit-Klippen, Schichtfelsen als Waende, Farn und Schachtelhalme,
+    // Nester mit Eiern, rauchender Vulkanfunken am Boden (Boss-Raum: das Horstplateau).
+    saurierklippen: {
+        void: '#2a1206', vignette: 0.26, shade: '#4a2a12', fs: 'sand', floor: ['#c08a52', '#b47f4a'],
+        ws: 'strata', wall: '#c89a6a', wallF: '#7a5a3a', accent: '#ff9a5a',
+        tints: ['#cc9458', '#c08a50', '#d8a064', '#b47e46'],
+        deep: 0.4, deepCol: '#5a3a20', arena: '#e0b07a',
+        bush: ['#2f7a3a', '#3f9a4a', '#8fd06a'], bx: 'cattail', bxc: ['#ffe14d', '#ff8a2b'],
+        water: 'water', wc: ['#2f6a8a', '#5fa8c8', '#dff0f8'], bone: '#f6e8d0', pad: '#ff9a5a',
+        deco: [['fern', 1.6], ['cone', 1.2], ['pebble', 1.1], ['shard', 0.9], ['crack', 0.8], ['ember', 0.6]], rate: 0.32,
+        eggs: [['#f6e0b0', '#c8763a'], ['#ffe8c8', '#a8703a'], ['#e8d0a0', '#8a5a2a']],
+        sk: 'nest', win: 'egg', glow: '#ffcf8a',
+    },
+    // Welt 72: Geisterturnier – verlassene Turnieranlage bei Vollmond, steingraue Waende, gruen
+    // leuchtende Geistertorchen, Absperrplanke und Ketten, Nebel am Boden (Boss-Raum: die Schranke).
+    geisterturnier: {
+        void: '#040a10', vignette: 0.46, shade: '#0f1e24', fs: 'blotch', floor: ['#4a5a4a', '#43523f'],
+        ws: 'bricks', wall: '#5a6a5a', wallF: '#22302a', accent: '#3aff9a',
+        tints: ['#556555', '#4d5d4d', '#607060', '#455545'],
+        deep: 0.44, deepCol: '#0a2028', arena: '#7a8a72',
+        bush: ['#1e3a2c', '#2f5a3f', '#3aff9a'], bx: 'glow', bxc: ['#3aff9a', '#d8fff0'],
+        water: 'potion', wc: ['#123028', '#2f9a6a', '#bfe8d0'], poolGlow: [20, 0.2], bone: '#e8f0e0', pad: '#3aff9a',
+        deco: [['rune', 1.3], ['bone', 1.1], ['chain', 1], ['crack', 1], ['pebble', 0.8], ['sparkle', 0.6]], rate: 0.28,
+        sk: 'lantern', win: 'rune', glow: '#3aff9a', dark: 0.42, darkCol: '#020608',
+    },
     // ── Tageswelten (ab Platz 70, TAGESWELT-SPEZ Abschnitt 4) ──
     // Grundaussehen für jede von der KI erfundene Welt. Die festen Farben sind nur der Notnagel:
     // tagesweltPalette() legt sie aus den Daten der Welt (himmel, boden, accent) neu fest.
@@ -6723,3 +6797,16 @@ const WORLD66_LEVEL = createLateLevel(72, 62, 24, 6666, 3, 5, 4, 3);
 const WORLD67_LEVEL = createLateLevel(70, 64, 24, 6767, 7, 5, 4, 2);
 const WORLD68_LEVEL = createLateLevel(70, 62, 25, 6868, 3, 7, 4, 2);
 const WORLD69_LEVEL = createLateLevel(72, 64, 25, 6969, 8, 4, 4, 2);
+// Welten 67 bis 72 (Geruest): Karten wie bei 58-65. Die Namen folgen der Welt-Nummer, nicht dem Platz
+// (WORLD67_LEVEL bis WORLD69_LEVEL sind schon die Advents-Karten). Den Platz weist js/main.js den Karten
+// ueber weltPlatz() zu – der verschiebt sich, wenn eine Tageswelt dazu kommt oder fehlt.
+// Welt 67 hat extra viele Sprungpads (die Holzkisten des Hofes) und kaum Lavapfuetzen, Welt 68 kaum
+// Wasser dafuer mehr Fels, Welt 69 viele Glibberflaechen, Welt 70 die meisten Wasserflaechen (die
+// Gletscherspalten), Welt 71 viele Farnhecken, Welt 72 die meisten Schaedel (die Absperrplanken der
+// Turnieranlage). Welt 72 ist die letzte Welt – ihr Sieg beendet das Spiel (Ende WIN).
+const FLAMMENHOF_LEVEL = createLateLevel(72, 62, 24, 7171, 3, 5, 4, 4);
+const KOBOLDSCHLUCHT_LEVEL = createLateLevel(70, 62, 24, 7272, 3, 4, 5, 2);
+const MONSTERSTADT_LEVEL = createLateLevel(70, 64, 24, 7373, 6, 5, 4, 2);
+const YETIGIPFEL_LEVEL = createLateLevel(72, 64, 25, 7474, 8, 4, 4, 2);
+const SAURIERKLIPPEN_LEVEL = createLateLevel(70, 62, 25, 7575, 4, 7, 4, 2);
+const GEISTERTURNIER_LEVEL = createLateLevel(72, 62, 25, 7676, 4, 4, 6, 3);

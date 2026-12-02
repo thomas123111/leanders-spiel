@@ -57,6 +57,9 @@ const Music = {
         pudding: 'happy', noodle: 'chip', bee: 'happy', monkey: 'epic',
         armadillo: 'epic', echobat: 'spooky', hamster: 'happy', bear: 'epic',
         seahorse: 'chill', mermaid: 'dream', owl: 'spooky', beaver: 'happy',
+        // Welten 67 bis 72 (Plaetze 71 bis 76)
+        flammenhof: 'forge', koboldschlucht: 'spooky', monsterstadt: 'zombie',
+        yetigipfel: 'dream', saurierklippen: 'dragon', geisterturnier: 'spooky',
         // Advents-Welten 66-69 (nur ueber den Advents-Knopf erreichbar)
         gingerbread: 'happy', glitterforest: 'dream', elfworkshop: 'chip', northpole: 'heaven',
     },

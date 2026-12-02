@@ -77,21 +77,37 @@ const WORLDS = [
     { name: 'Nordpol-Dorf', theme: 'northpole', accent: '#9fd8ff', emoji: '🎅', boss: 'Schlittenkönig Frost', advent: true },
 ];
 
-// ── Tageswelten anhängen (js/tageswelten.js läuft vor dieser Datei) ──
-// Die Advents-Welten behalten ihre Plätze 66 bis 69, die Tageswelten kommen dahinter: Platz 70 ist
-// die erste Tageswelt und heisst für den Spieler „Welt 66“. Alles hier rechnet mit der Lücke.
+// ── Handgebaute Welten ab Nummer 67 (Idee von Leander, 02.12.2026) ──
+// Ganz normale Welten: eigene Datei, eigenes Aussehen, eigene Gegend, eigener Boss - keine Tageswelten.
+// `nr` ist die Zahl, die das Kind sieht. Ihr Platz im Verzeichnis ist Nummer + 4 (die vier Adventsplätze
+// 66 bis 69 sind die Lücke, die kein Spielstand hergibt), also 71 bis 76.
+const WELTEN_AB_66 = [
+    { nr: 67, name: 'Flammenhof', theme: 'flammenhof', accent: '#ff8a2b', emoji: '🐔', boss: 'Glutbello' },
+    { nr: 68, name: 'Koboldschlucht', theme: 'koboldschlucht', accent: '#c9a8ff', emoji: '💎', boss: 'Riesen-Schattenkobold' },
+    { nr: 69, name: 'Monsterstadt', theme: 'monsterstadt', accent: '#ff8ad8', emoji: '👹', boss: 'Riesenmonster' },
+    { nr: 70, name: 'Yetigipfel', theme: 'yetigipfel', accent: '#a8d8ff', emoji: '🏔️', boss: 'Riesen-Eis-Yeti' },
+    { nr: 71, name: 'Saurierklippen', theme: 'saurierklippen', accent: '#ff9a5a', emoji: '🦕', boss: 'Riesen-Flugsaurier' },
+    { nr: 72, name: 'Geisterturnier', theme: 'geisterturnier', accent: '#3aff9a', emoji: '⚔️', boss: 'Riesen-Rittergeist' },
+];
+
+// ── Welten ab Nummer 66 anhängen: Tageswelten und die neuen handgebauten, nach ihrer Nummer einsortiert ──
+// (js/tageswelten.js läuft vor dieser Datei) Die Advents-Welten behalten ihre Plätze 66 bis 69, dahinter
+// beginnt Platz 70: die niedrigste Nummer zuerst, also Korallengarten (66) auf Platz 70, dann die neuen
+// Welten 67 bis 72 auf den Plätzen 71 bis 76. Kein Platz einer vorhandenen Welt verschiebt sich je, denn
+// Spielstände merken sich Plätze. Fehlt eine Nummer, rückt der Rest auf - das Verzeichnis bleibt dicht.
 const TAGESWELTEN_LISTE = (typeof TAGESWELTEN === 'undefined' || !Array.isArray(TAGESWELTEN))
     ? [] : TAGESWELTEN;
-for (const w of TAGESWELTEN_LISTE) WORLDS.push(Object.assign({ theme: 'tageswelt' }, w));
+const TAGESWELTEN_GEFORMT = TAGESWELTEN_LISTE.map(w => Object.assign({ theme: 'tageswelt' }, w));
+for (const w of WELTEN_AB_66.concat(TAGESWELTEN_GEFORMT).sort((a, b) => a.nr - b.nr)) WORLDS.push(w);
 // Erster Platz mit Tageswelt-Aussehen (70), 0 solange es keine Tageswelt gibt.
 const TAGESWELT_AB = Math.max(0, WORLDS.findIndex(w => w && w.theme === 'tageswelt'));
 // Die Plätze der vier Advents-Welten (66 bis 69) – ihre Zahl ist die Grösse der Lücke.
 const ADVENT_PLAETZE = WORLDS.reduce((liste, w, i) => (w && w.advent ? (liste.push(i), liste) : liste), []);
 
-// Letzte NORMALE Welt: die letzte Welt ohne advent-Merkmal – heute die neueste Tageswelt, sonst 65.
+// Letzte NORMALE Welt: die letzte Welt ohne advent-Merkmal – heute Platz 76 (Welt 72 Geisterturnier).
 // Advents-Welten sind nie die letzte Welt, deshalb zählt hier nicht die Länge des Verzeichnisses.
 const LAST_WORLD = WORLDS.reduce((letzte, w, i) => (w.advent ? letzte : i), 0);
-// Höchste Weltennummer überhaupt (70 mit einer Tageswelt) – für alles, das jede Welt meint.
+// Höchste Weltennummer überhaupt (76 mit den sechs neuen Welten) – für alles, das jede Welt meint.
 const ALLE_WELTEN = WORLDS.length - 1;
 // Die Welt mit dem grossen Finale (Ende WIN): das bleibt Welt 65. Tageswelten dahinter hören wie jede
 // andere Welt mit „Welt geschafft“ auf – einen Endboss für die Tageswelten gibt es nicht.
@@ -109,12 +125,15 @@ function worldInfo(n) {
 }
 
 // ── Einziges Maß für jede „Welt N“-Anzeige (HUD, Weltkarte, Pause, Endseite, Countdown, Modi) ──
-// Platz -> Zahl: bis zum Adventsblock der Platz selbst, dahinter die Lücke abziehen (Platz 70 -> 66).
-// Advents-Welten bekommen keine Zahl – sie hiessen sonst zweimal „Welt 66“; ihre Anzeigen nehmen
-// stattdessen den Namen (siehe weltText).
+// Ab der neuen Weltengruppe (Nummern ab 66) steht die Zahl am Eintrag selbst (`nr`) – die Welten werden
+// nach ihrer Nummer einsortiert und sind nicht mehr lückenlos hintereinander. Ältere Plätze bis 65
+// behalten die Zahl des Platzes, die Advents-Welten bekommen gar keine Zahl: sie hiessen sonst zweimal
+// „Welt 66“, ihre Anzeigen nehmen stattdessen den Namen (siehe weltText).
 function weltAnzeige(n) {
     const i = n | 0;
-    if (i <= 0 || istAdventWelt(i)) return 0;
+    const w = WORLDS[i];
+    if (i <= 0 || !w || istAdventWelt(i)) return 0;
+    if (w.nr) return w.nr;
     // Vor dem Tageswelt-Block (und ohne jeden Tageswelt-Eintrag) bleibt die Zahl der Platz selbst.
     return TAGESWELT_AB > 0 && i >= TAGESWELT_AB ? i - ADVENT_PLAETZE.length : i;
 }
@@ -137,9 +156,11 @@ function weltKopf(n) {
     return name && titel.indexOf(name) < 0 ? titel + ' · ' + name : titel;
 }
 
-// Rückweg Zahl -> Platz (Anzeigename einer Tageswelt liegt wegen der Lücke vier höher)
+// Rückweg Zahl -> Platz. Ab der neuen Weltengruppe steht die Zahl am Eintrag, also sucht hier die Suche
+// den Eintrag mit dieser Nummer (66 -> 70, 67 -> 71, 73 -> 77). Ältere Zahlen sind weiter ihr Platz selbst.
 function weltPlatz(zahl) {
     const z = zahl | 0;
+    for (let i = 1; i < WORLDS.length; i++) if (WORLDS[i] && WORLDS[i].nr === z) return i;
     return TAGESWELT_AB > 0 && z >= TAGESWELT_AB - ADVENT_PLAETZE.length ? z + ADVENT_PLAETZE.length : z;
 }
 
