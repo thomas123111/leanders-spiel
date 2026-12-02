@@ -1076,6 +1076,7 @@ class RgtZangenkoenig extends Enemy {
         const near = RgtArt.nearTarget(player, mx, my, 620);
         let tx = mx + this.face * 160, ty = my;
         if (near) { tx = near.t.x; ty = near.t.y; }
+        if (Math.hypot(tx - mx, ty - my) < 8) { tx = mx + this.face * 160; ty = my; }
         const d = Math.hypot(tx - mx, ty - my) || 1;
         this.dir.x = (tx - mx) / d;
         this.dir.y = (ty - my) / d;
