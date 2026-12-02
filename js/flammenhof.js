@@ -56,6 +56,8 @@ const FLH_BOSS_S = 0.36;
 // Der Feuertornado: Kern (das Feuer selbst) und Treffer-/Ansageradius (der sichtbare Bodenring)
 const FLH_TORN_CORE = 26;
 const FLH_TORN_R = 40;
+// Mindestabstand zweier Wirbeltreffer desselben Ziels (Sekunden)
+const FLH_TORN_WAIT = 1;
 // Halber Trefferstreifen der Geschosse: Kugelradius + Gnadenspanne. Die Warnbahn einer Ansage ist
 // genau so breit, damit der angesagte Bereich der Trefferbereich ist.
 const FLH_BAND_SMALL = 8 + 4;
@@ -484,10 +486,11 @@ class FlhTornado {
     constructor(x, y, angle, speed, life) {
         this.r = FLH_TORN_R;
         this.core = FLH_TORN_CORE;
-        this.w = this.core * 2;
-        this.h = this.core * 2;
-        this.x = x - this.core;
-        this.y = y - this.core;
+        // Prallkasten = sichtbarer Bodenring: der angesagte Kreis bleibt ganz im Boss-Raum
+        this.w = this.r * 2;
+        this.h = this.r * 2;
+        this.x = x - this.r;
+        this.y = y - this.r;
         this.speed = speed || 30;
         this.vx = Math.cos(angle) * this.speed;
         this.vy = Math.sin(angle) * this.speed;
@@ -498,8 +501,8 @@ class FlhTornado {
         this.cool = [];                    // [{ref, t}] – wer gerade nicht wieder getroffen wird
     }
 
-    cx() { return this.x + this.core; }
-    cy() { return this.y + this.core; }
+    cx() { return this.x + this.r; }
+    cy() { return this.y + this.r; }
 
     update(dt, world, player) {
         if (this.gone) { this._remove(); return; }
@@ -525,8 +528,8 @@ class FlhTornado {
                 ny = clamp(ny, room.y + 2, room.y + room.h - this.h - 2);
             }
         } else if (world && world.isWall) {
-            if (world.isWall(nx + this.core, this.y + this.core)) { this.vx = -this.vx; nx = this.x; }
-            if (world.isWall(nx + this.core, ny + this.core)) { this.vy = -this.vy; ny = this.y; }
+            if (world.isWall(nx + this.r, this.y + this.r)) { this.vx = -this.vx; nx = this.x; }
+            if (world.isWall(nx + this.r, ny + this.r)) { this.vy = -this.vy; ny = this.y; }
         }
         this.x = nx;
         this.y = ny;
@@ -542,7 +545,7 @@ class FlhTornado {
             for (const o of this.cool) if (o.ref === t.ref) { waited = true; break; }
             if (waited) continue;
             if (Math.hypot(t.x - this.cx(), t.y - this.cy()) > this.r) continue;
-            this.cool.push({ ref: t.ref, t: 1 });
+            this.cool.push({ ref: t.ref, t: FLH_TORN_WAIT });
             if (t.isPlayer) FlhArt.hurt(t.ref, 1, Math.atan2(t.y - this.cy(), t.x - this.cx()), 170);
             else FlhArt.hitCompanion(t.ref, 1);
             FlhArt.burst(t.x, t.y, [FlhCfg.flame, FlhCfg.spark, '#ffffff'], 8, 120, 0.4, { kind: 'spark' });
@@ -753,7 +756,9 @@ class FlhHuhn extends Enemy {
     _shoot(projectiles) {
         const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
         const sp = this.gold ? 166 : 150;
-        const from = this._beak();
+        // Start ist der angesagte Ansatzpunkt, nicht der Schnabel von jetzt: ein Stoss
+        // (Knockback) waehrend des Ausholens verschiebt die Figur, die Ansage gilt trotzdem.
+        const from = this.from || this._beak();
         FlhArt.burst(from.x, from.y, [this.gold ? FlhCfg.goldTail : FlhCfg.flame, FlhCfg.flameCore, '#ffffff'],
             7, 105, 0.34, { kind: 'spark' });
         if (!list || list.length > FLH_BALL_CAP) return;
