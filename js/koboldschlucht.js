@@ -98,7 +98,9 @@ const KbsArt = {
     // der Krater in der Mitte (r0) bleibt sicher, dazwischen liegt das dunkle Band.
     trifftRing(ring, x, y) {
         const d = Math.hypot(x - ring.x, y - ring.y);
-        if (d > ring.maxR || d < ring.r0 - RING_BAND) return false;
+        // Der angesagte Krater (r0) ist sicher – auch an seiner Kante, obwohl die Welle
+        // dort schon startet und die Bande (RING_BAND) halb nach innen zeigt.
+        if (d > ring.maxR || d < ring.r0) return false;
         return d >= ring.r - RING_BAND && d <= ring.r + RING_BAND;
     },
 
@@ -155,19 +157,6 @@ const KbsArt = {
         return best;
     },
 
-    // Schaden fuer Mark und die Freunde im Kreis, jeder Ziel höchstens einmal (hit-Liste).
-    areaHit(x, y, R, amount, hit) {
-        const player = typeof Game !== 'undefined' ? Game.player : null;
-        for (const t of this.targets(player)) {
-            if (hit && hit.indexOf(t.ref) >= 0) continue;
-            if (t.ref.dead || t.ref.koTimer > 0) continue;
-            if (Math.hypot(t.x - x, t.y - y) > R) continue;
-            if (hit) hit.push(t.ref);
-            if (t.isPlayer) this.hurt(t.ref, amount, Math.atan2(t.y - y, t.x - x), 170);
-            else this.hitCompanion(t.ref, amount);
-        }
-    },
-
     // Innenraum des Boss-Raums (nur im echten Bosskampf), sonst null.
     room(world) {
         if (typeof Game === 'undefined' || !Game.bossActive || Game.bossDefeated ||
@@ -190,9 +179,15 @@ const KbsArt = {
     },
 
     // Platz fuer eine neue Wolke / ein neues Prop in Game.props (raeumt nie jemand auf).
-    addProp(p) {
+    // zaehlt + obergrenze begrenzen die eigene Art, damit eine Wolkenart den Baum nicht fullt.
+    addProp(p, zaehlt, obergrenze) {
         if (typeof Game === 'undefined' || !Game.props) return null;
         if (Game.props.length >= PROPS_CAP) return null;
+        if (zaehlt && obergrenze) {
+            let n = 0;
+            for (const q of Game.props) if (zaehlt(q)) n++;
+            if (n >= obergrenze) return null;
+        }
         Game.props.push(p);
         return p;
     },
@@ -639,7 +634,7 @@ class KbsPuderSack extends Projectile {
         this.dead = true;
         const x = this.zielX, y = this.zielY;
         const wolke = new KbsPuderWolke(x, y);
-        if (!KbsArt.addProp(wolke)) wolke.gone = true;
+        if (!KbsArt.addProp(wolke, q => q instanceof KbsPuderWolke, POWDER_CAP)) wolke.gone = true;
         KbsArt.puderFx(x, y, 12, 110);
         KbsArt.ring(x, y, KbsCfg.puder, POWDER_R, 0.32, 3);
     }
