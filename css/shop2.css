@@ -27,7 +27,7 @@
 
 /* Skins-Abteilung (js/skins.js shopCards): Reiter je Figur und Vorschau-Bild.
    Dieselben Klassen wie auf der Skin-Seite, hier nur mit dem #scr-shop-Rahmen und
-   grid-column 1/-1, damit die Reiterreihe ueber der ganzen Kartenbreite steht. */
+   grid-column 1/-1, damit die Reiterreihe über der ganzen Kartenbreite steht. */
 #scr-shop .sk-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
 #scr-shop .sk-tab {
     flex: 1 1 auto; min-height: 44px; padding: 9px 14px; cursor: pointer;

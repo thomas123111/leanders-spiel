@@ -115,7 +115,7 @@ function skinGeweih(c) {
 
 // ── Malhilfen der neuen Skins (Entwurf skins-neu.js von Claude, 01.12.2026) ──
 // Alle Namen tragen die Vorsilbe skin, damit sie nichts im globalen Raum verdecken.
-// Fuellt den gerade offenen Pfad und umrandet ihn, wenn eine Tinte dazugehoert.
+// Füllt den gerade offenen Pfad und umrandet ihn, wenn eine Tinte dazugehört.
 function skinFillStroke(c, fill, ink, w) {
     c.fillStyle = fill;
     if (ink) skinLn(c, w || 2.5, ink);
@@ -123,7 +123,7 @@ function skinFillStroke(c, fill, ink, w) {
     if (ink) c.stroke();
 }
 
-// Augenklappe mit Band ueber dem Kopf
+// Augenklappe mit Band über dem Kopf
 function skinAugenklappe(c, x, y) {
     skinLn(c, 3, '#111');
     c.beginPath();
@@ -149,14 +149,14 @@ function skinBlatt(c, x, y, r, w, col, ink) {
     skinLn(c, 1, ink); c.beginPath(); c.moveTo(0, 0); c.lineTo(r * 0.85, 0); c.stroke(); c.restore();
 }
 
-// fünf Blaetter um eine gelbe Mitte
+// fünf Blätter um eine gelbe Mitte
 function skinBluete(c, x, y, r, col) {
     c.fillStyle = col;
     for (let i = 0; i < 5; i++) { const a = i * TAU / 5; c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.75, 0, TAU); c.fill(); }
     c.fillStyle = '#ffe14d'; c.beginPath(); c.arc(x, y, r * 0.6, 0, TAU); c.fill();
 }
 
-// hohe Kochmuetze: Bund und drei Wattebausche
+// hohe Kochmütze: Bund und drei Wattebausche
 function skinKochmuetze(c) {
     c.beginPath(); c.rect(-30, -40, 60, 16); skinFillStroke(c, '#fff', '#9aa6bf');
     c.beginPath(); c.arc(-20, -50, 16, 0, TAU); c.arc(0, -60, 19, 0, TAU); c.arc(20, -50, 16, 0, TAU); skinFillStroke(c, '#fff', '#9aa6bf');
@@ -167,12 +167,12 @@ function skinMaske(c, col) {
     c.beginPath(); c.moveTo(-40, -14); c.quadraticCurveTo(0, -24, 42, -14); c.quadraticCurveTo(44, 0, 30, 2); c.quadraticCurveTo(0, -6, -28, 2); c.quadraticCurveTo(-42, 0, -40, -14); skinFillStroke(c, col, '#111', 2);
 }
 
-// Umhang, der nach hinten-unten faellt
+// Umhang, der nach hinten-unten fällt
 function skinCape(c, col, ink) {
     c.beginPath(); c.moveTo(-30, 40); c.quadraticCurveTo(-80, 80, -70, 112); c.lineTo(10, 104); c.quadraticCurveTo(-10, 70, 20, 40); c.closePath(); skinFillStroke(c, col, ink);
 }
 
-// Dino-Kapuze mit weissen Zaehnen und gelben Stacheln
+// Dino-Kapuze mit weißen Zähnen und gelben Stacheln
 function skinDinokapuze(c, col, ink) {
     c.beginPath(); c.arc(0, -6, 54, Math.PI * 1.02, Math.PI * 1.98); c.lineTo(52, 4); c.quadraticCurveTo(0, -20, -52, 4); c.closePath(); skinFillStroke(c, col, ink);
     c.fillStyle = '#ffd23f';
@@ -186,7 +186,7 @@ function skinHelm(c, col, ink, visier) {
     if (visier) { c.beginPath(); c.rect(-10, -24, 58, 14); skinFillStroke(c, visier, ink, 2); }
 }
 
-// Spinnweben-Ecke aus vier Speichen und drei Boegen
+// Spinnweben-Ecke aus vier Speichen und drei Bögen
 function skinSpinnweben(c, x, y, r) {
     skinLn(c, 1.2, 'rgba(230,230,255,0.8)');
     for (let i = 0; i < 4; i++) { const a = Math.PI * (0.5 + i / 6); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); }
@@ -892,7 +892,7 @@ const SKIN_LISTE = [
             scarf: '#ffd23f', scarfInk: '#a86a00', iris: '#3a1a10', blush: '#ffb08a',
         },
         // Der Ringelschwanz steht vorn: nur Juri und Krokodil rufen 'hinten' auf
-        // (js/entities.js), Mark und Panda nicht - hinten wuerde er nie auftauchen. Er ragt links neben dem Körper hervor.
+        // (js/entities.js), Mark und Panda nicht - hinten würde er nie auftauchen. Er ragt links neben dem Körper hervor.
         vorn: c => {
             for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(-50 - i * 9, 80 - i * 13, 15, 12, -0.9, 0, TAU); skinFillStroke(c, i % 2 ? '#7a2a10' : '#e0844a', '#5a1e0c', 2); }
             c.fillStyle = '#fff8ee'; c.beginPath(); c.ellipse(0, 8, 30, 20, 0, 0, TAU); c.fill();
@@ -1332,6 +1332,8 @@ const Skins = {
                     Game.vibrate && Game.vibrate(60);
                     UI.flashMessage(s.emoji + ' ' + s.name + ' gekauft!');
                 }
+            } else if (s.herkunft !== 'shop') {
+                UI.flashMessage(s.name + ' gibt es nicht im Shop');
             } else {
                 UI.flashMessage('Nicht genug Juwelen – ' + s.name + ' kostet 💎 ' + s.preis);
             }
