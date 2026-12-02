@@ -84,7 +84,9 @@ const MstArt = {
         const p = Game.player;
         if (p && !p.dead) out.push(p);
         for (const c of (Game.companions || [])) {
-            if (!c || c.dead || typeof c.takeDamage !== 'function') continue;
+            // Hausmuster (js/porcupine.js:55): ohne knockOut ist es die Schlange auf Marks Schulter,
+            // mit koTimer > 0 liegt der Freund schon am Boden – beides bleibt verschont.
+            if (!c || c.dead || typeof c.knockOut !== 'function' || c.koTimer > 0) continue;
             out.push(c);
         }
         return out;
@@ -243,6 +245,7 @@ class MstMonster extends Enemy {
         this.moving = false;
         this.step = 0;
         this.cool = randRange(0.6, 1.6);
+        this.willBox = false;         // jede zweite Attacke ist ein Boxschlag
         this.atk = null;              // { kind, x, y, r } – angesagter = getroffener Bereich
         this.pushT = 0;
         this.state = 'idle';
@@ -305,10 +308,15 @@ class MstMonster extends Enemy {
     }
 
     // Angriff wählen – immer aus der Distanz, in der der angesagte Kreis auch erreichbar ist
+    // Gewürfelt wird schon beim Abrollen, damit die Wahl nicht im selben Bild vom Zufall abhängt.
+    // Angegriffen wird nur, wenn das Ziel wirklich im angesagten Kreis landen kann: der Kreis sitzt
+    // 0,62 · r vor der Schnauze und reicht rweit, also insgesamt r · 1,62. Sonst geht das Monster
+    // erst näher ran, statt einen Schlag zu zeigen, der sicher daneben geht.
     _pick(dist) {
-        if (dist < 44) this._startBite();
-        else if (dist < 110) this._startBox();
-        else this._set('walk', randRange(0.4, 0.7));
+        const reichweite = (r) => r * 1.62;
+        if (this.willBox && dist <= reichweite(MST_BOX_R)) this._startBox();
+        else if (!this.willBox && dist <= reichweite(MST_BITE_R)) this._startBite();
+        else this._set('walk', randRange(0.3, 0.55));
     }
 
     // Punkt vor der Schnauze/Faust: bleibt während der ganzen Ansage stehen. Liegt er in einer Wand,
@@ -358,7 +366,9 @@ class MstMonster extends Enemy {
         for (const o of MstArt.targets()) {
             if (!MstArt.inCircle(o, a.x, a.y, a.r)) continue;
             const ox = o.x + (o.w || 20) / 2, oy = o.y + (o.h || 20) / 2;
-            let ux = ox - a.x, uy = oy - a.y;
+            // Weg vom Schläger, nicht vom Kreismittelpunkt: sonst drückt ein Ziel zwischen
+            // Monster und Kreis in den Schlag hinein und läuft dem Monster in den Berührungsschaden.
+            let ux = ox - this.centerX(), uy = oy - this.centerY();
             const d = Math.hypot(ux, uy);
             if (d < 0.001) { ux = this.face; uy = 0; } else { ux /= d; uy /= d; }
             MstArt.shove(o, ux * step, uy * step, world);
@@ -366,6 +376,7 @@ class MstMonster extends Enemy {
     }
 
     _recover() {
+        this.willBox = Math.random() < 0.5;   // jedes zweite Mal boxen statt beißen
         this._hitDone = false;
         this.atk = null;
         this.cool = this.minion ? randRange(0.8, 1.5) : randRange(1.0, 1.9);
