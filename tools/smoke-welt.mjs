@@ -807,7 +807,7 @@ for (const n of ['utils', 'tageswelten']) {
 }
 // Die neue Nummer holt sich der Block selbst – dieselbe Rechnung wie tools/tageswelt-neu.mjs: die
 // hoechste vergebene Nummer ALLER normalen Welten plus 1. Gerechnet im laufenden Spiel-Kontext, weil dort
-// beide Gruppen schon beisammen sind (die Tageswelt-Datei allein kennt die 67 bis 72 nicht).
+// beide Gruppen schon beisammen sind (die Tageswelt-Datei allein kennt die 67 bis 75 nicht).
 const nrMorgen = vm.runInContext(`(function () {
     let h = 0;
     WORLDS.forEach((w, i) => { if (!w || w.advent) return; const z = w.nr || i; if (z > h) h = z; });

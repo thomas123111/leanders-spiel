@@ -70,7 +70,7 @@ const WORLDS = [
     { name: 'Biberdamm', theme: 'beaver', accent: '#d8913a', emoji: '🦫', boss: 'Biber-Ingenieur' },
     // ── Advents-Welten (advent: true) ──
     // Sonderwelten des Advents-Knopfs: nicht auf der Weltkarte, kein Freischalten, sie gelten nicht
-    // als neue Welt. Alles, was „letzte Welt“ meint, bleibt bei 65 (LAST_WORLD).
+    // als neue Welt. Alles, was „letzte Welt“ meint, bleibt bei der letzten normalen Welt (LAST_WORLD).
     { name: 'Lebkuchendorf', theme: 'gingerbread', accent: '#ff8a4a', emoji: '🍪', boss: 'Krümelkönig', advent: true },
     { name: 'Glitzerwald', theme: 'glitterforest', accent: '#7fe0c8', emoji: '🌲', boss: 'Oberstern-Tanne', advent: true },
     { name: 'Wichtelwerkstatt', theme: 'elfworkshop', accent: '#ff5a5a', emoji: '🧝', boss: 'Oberwichtel Grummel', advent: true },
