@@ -16,8 +16,9 @@
 //   Tentakelschlag - an mehreren angesagten Stellen schiesst ein Tentakel aus dem Boden; der rote
 //     Warnkreis ist genau der Kreis, in dem er Schaden macht.
 //   Tintenpfuetze  - auf Mark und die Freunde liegt je ein Warnkreis, dorthin fliegt ein Tintenkleks
-//     und wird zur dunklen Pfuetze. Wer darin steht, wird langsamer (drawselbe Weg wie der Honig in
-//     Welt 56: player.applySlow). Die Pfuetze zieht KEIN Leben ab und bleibt gut zwei Sekunden.
+//     und wird zur dunklen Pfuetze. Wer darin steht, wird langsamer (derselbe Weg wie der Honig in
+//     Welt 56: player.applySlow). Die Pfuetze zieht KEIN Leben ab und bleibt in Normalzeit gut
+//     zwei Sekunden (PBU_INK_LIFE in Boss-Zeit; Extra-Modi mit hoeherem Boss-Tempo trocknen sie frueher).
 //   Phase 2 (halbe LP): schneller, mehr Tentakel, mehr Pfuetzen.
 //
 // Nur die Wirkungen, die in der Beschreibung stehen: Schaden und Langsamkeit. Kein Gift, kein
@@ -1019,7 +1020,9 @@ class PbuKapitaenKrake extends Enemy {
     update(dt, world, player, enemies, projectiles) {
         this.baseUpdate(dt, world);
         if (this.dead) {
-            // Mit ihm trocknet auch die Tinte am Boden aus (main.js:1848 laesst tote Bosse ruhen).
+            // main.js laesst tote Gegner nicht mehr laufen (js/main.js:2229) - nach dem Sieg trocknet
+            // die Tinte also von selbst aus und wird nicht mehr gezeichnet (drawUnder kehrt fuer Tote
+            // zurueck). Dieser Zweig ist die Sicherung fuer aenderungen daran.
             if (this.inkPools.length) this.inkPools.length = 0;
             return;
         }
