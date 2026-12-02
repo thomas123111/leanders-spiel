@@ -172,4 +172,7 @@
 }
 
 /* Überschrift in einer Zeile, damit die Karte auf kleinen Handys mehr Höhe bekommt (Claude, 01.12.2026) */
-#scr-worlds .page-head h2 { white-space: nowrap; font-size: clamp(16px, 2.6vw, 28px); min-width: 0; }
+#scr-worlds .page-head h2 { white-space: nowrap; font-size: clamp(16px, 2.6vw, 28px); min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; }
+/* Schmale Bildschirme: der Zufallsknopf zeigt nur den Würfel, damit Titel und Zähler Platz haben */
+@media (max-width: 900px) { #scr-worlds .wk-wuerfel .wk-wort { display: none; } }

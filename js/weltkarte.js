@@ -1233,6 +1233,47 @@ const Weltkarte = (function () {
         }
     };
 
+    // ── Wahrzeichen der Koboldschlucht (Welt 68), von Claude: leuchtende Kristalle und Pilzlaternen ──
+    // Kristallgruppe mit weichem Schein (Schein aus Flaechen mit wenig Deckkraft, ohne Weichzeichner).
+    MAL.kristallgruppe = function (x, y, s, col) {
+        const k = col || '#c9a8ff';
+        c.fillStyle = mitAlpha(k, 0.10); ell(x, y - 36 * s, 70 * s, 52 * s);
+        c.fillStyle = mitAlpha(k, 0.16); ell(x, y - 30 * s, 46 * s, 34 * s);
+        const teile = [[-34, 34, 9, -0.55], [28, 50, 11, 0.42], [-16, 64, 12, -0.2], [10, 88, 15, 0.06], [40, 28, 8, 0.75]];
+        for (const t of teile) {
+            const b = t[2] * s, h = t[1] * s;
+            c.save(); c.translate(x + t[0] * s, y); c.rotate(t[3]);
+            c.beginPath(); c.moveTo(-b, 0); c.lineTo(-b, -h * 0.72); c.lineTo(0, -h); c.lineTo(b, -h * 0.72); c.lineTo(b, 0);
+            c.closePath(); c.fillStyle = k; c.fill();
+            c.lineWidth = 2 * s; c.strokeStyle = dunkler(k, 0.55); c.stroke();
+            c.fillStyle = heller(k, 0.55);
+            c.beginPath(); c.moveTo(-b, 0); c.lineTo(-b, -h * 0.72); c.lineTo(0, -h); c.lineTo(-b * 0.2, 0); c.closePath(); c.fill();
+            c.fillStyle = dunkler(k, 0.25);
+            c.beginPath(); c.moveTo(b * 0.35, 0); c.lineTo(b, -h * 0.72); c.lineTo(b, 0); c.closePath(); c.fill();
+            c.restore();
+        }
+        c.fillStyle = '#ffffff';
+        kreis(x + 6 * s, y - 70 * s, 2.4 * s); kreis(x - 20 * s, y - 46 * s, 1.8 * s);
+    };
+    // Pilzlaterne: krummer Stiel, leuchtender Hut mit hellen Punkten und warmem Licht darunter.
+    MAL.pilzlaterne = function (x, y, s, col) {
+        const k = col || '#b07aff';
+        c.fillStyle = mitAlpha(k, 0.12); kreis(x, y - 44 * s, 46 * s);
+        c.fillStyle = mitAlpha(k, 0.18); kreis(x, y - 44 * s, 30 * s);
+        c.lineCap = 'round';
+        for (const st of [['#2a1a3a', 9], ['#e8dcf4', 6]]) {
+            c.strokeStyle = st[0]; c.lineWidth = st[1] * s;
+            c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 8 * s, y - 22 * s, x + 2 * s, y - 40 * s); c.stroke();
+        }
+        c.fillStyle = dunkler(k, 0.4);
+        c.beginPath(); c.ellipse(x + 2 * s, y - 39 * s, 30 * s, 22 * s, 0, Math.PI, 0); c.fill();
+        c.fillStyle = k;
+        c.beginPath(); c.ellipse(x + 2 * s, y - 41 * s, 27 * s, 19 * s, 0, Math.PI, 0); c.fill();
+        c.fillStyle = heller(k, 0.7);
+        kreis(x - 8 * s, y - 50 * s, 4 * s); kreis(x + 10 * s, y - 54 * s, 3.4 * s); kreis(x + 16 * s, y - 45 * s, 2.6 * s);
+        c.fillStyle = '#fff6c8'; ell(x + 2 * s, y - 39 * s, 20 * s, 3 * s);
+    };
+
     // ── Bewegung: wird je Bild neu gezeichnet, nur fuer die sichtbaren Gegenden ──
     const BEW = {
         nebel(x, d) {
@@ -1575,9 +1616,12 @@ const Weltkarte = (function () {
             be: 'funken', qu: [[64, .34], [196, .3], [262, .26]], em: [['🐔', 212, .6, 26]] },
         // 72 Koboldschlucht: enge dunkle Schlucht – Felsspalten, lila Kristalle, krumme Holzbruecken,
         // Pilzlaternen, Schattenwolken am Boden.
-        72: { h: ['#0e0820', '#2a1a4a'], hu: '#1c1030', b: ['#2a1a3a', '#120a1e'], ak: '#c9a8ff',
-            ma: [['canyon', 150, 1.2], ['kristall', 60, 1.1, '#c9a8ff'], ['bogen', 214, 1, '#3a2a4a'],
-                 ['pilz', 274, .9, '#b07aff'], ['hoehle', 104, .9, '#1c1030']],
+        // Gegend von Claude nachgezeichnet: lila Felswaende, Hoehle mit Koboldaugen, leuchtende Kristalle
+        // und Pilzlaternen, damit die Schlucht trotz Dunkelheit gut zu erkennen ist.
+        72: { h: ['#120a2a', '#3a2266'], hu: '#24163e', b: ['#3a2852', '#1a1028'], ak: '#c9a8ff',
+            ma: [['canyon', 150, 1.2, '#4a3672'], ['hoehle', 120, .75, '#33245a'], ['augen', 120, .42, '#ffe74a', .7],
+                 ['kristallgruppe', 40, 1, '#c9a8ff'], ['kristallgruppe', 262, .72, '#7fe0ff'],
+                 ['pilzlaterne', 84, .7, '#b07aff'], ['pilzlaterne', 206, .62, '#ff8ad8']],
             be: 'nebel', em: [['💎', 212, .55, 22]] },
         // 73 Monsterstadt: krumme bunte Hauser, Augen in den Fenstern, Konfetti und Glibber Strassen,
         // ein Turm mit zahnduermen Dach.

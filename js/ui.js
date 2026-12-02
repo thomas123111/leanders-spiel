@@ -204,7 +204,7 @@ const UI = {
                 <button class="btn small gray" data-act="title">◀ Zurück</button>
                 <h2>🗺️ Weltkarte</h2>
                 ${this._chips()}
-                <button class="btn small wk-wuerfel" data-act="random" ${max <= 0 ? 'disabled' : ''}>🎲 Überrasch mich</button>
+                <button class="btn small wk-wuerfel" data-act="random" title="Überrasch mich" aria-label="Überrasch mich" ${max <= 0 ? 'disabled' : ''}>🎲<span class="wk-wort"> Überrasch mich</span></button>
             </div>
             <div class="wk-feld">
                 <canvas class="wk-leinwand" aria-label="Landkarte der Welten"></canvas>
