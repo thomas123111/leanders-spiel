@@ -49,11 +49,13 @@ const C_GTR_STEEL = {
     steel: GtrCfg.steel, steelMid: GtrCfg.steelMid, steelDark: GtrCfg.steelDark,
     edge: GtrCfg.steelEdge, ink: GtrCfg.steelInk, blade: GtrCfg.blade,
     busch: GtrCfg.busch, buschDark: GtrCfg.buschDark, eye: GtrCfg.eyeSteel, wappen: null,
+    trim: GtrCfg.steelEdge,
 };
 const C_GTR_BLACK = {
     steel: GtrCfg.black, steelMid: GtrCfg.blackMid, steelDark: GtrCfg.blackDark,
     edge: GtrCfg.gold, ink: GtrCfg.goldInk, blade: GtrCfg.bladeMagic,
     busch: GtrCfg.buschGold, buschDark: GtrCfg.buschGoldDark, eye: GtrCfg.eyeBlack, wappen: GtrCfg.wappen,
+    trim: GtrCfg.gold,
 };
 
 // Einheiten der Figur: die Ruestung ist 138 Einheiten hoch (Fuss-/Schwebepunkt 0,0), der Busch
@@ -65,6 +67,7 @@ const GTR_BOSS_S = 0.72;                    // im Bild der Galerie (Zelle 150 x 
 const GTR_HIT_R = 15;                        // halbe Breite der Ansturmbahn = Trefferadius
 const GTR_LANE_W = 2 * (GTR_HIT_R + 14);     // angesagte Bahnbreite = Bahn + Marks halbe Breite
 const GTR_RUSH_SPEED = 340;                  // Tempo des Ansturms
+const GTR_RUSH_MIN = 88;                       // kuerzeste Ansturmbahn = 0,26 s bei GTR_RUSH_SPEED
 const GTR_SPIN_R = 80;                       // Boss: Radius des Drehangriffs (Ansage = Treffer)
 const GTR_BLADE = 71;                        // Klingenlaenge der kleinen Ritter (Einheiten)
 
@@ -140,7 +143,7 @@ const GtrArt = {
     },
 
     // Flaeche: trifft Mark und die Freunde innerhalb von R, jeder hoechstens einmal (hit-Liste).
-    // Der angesagte Kreis ist der Trefferkreis; ein Getroffener wird wieueblichen Stoss weggestossen.
+    // Der angesagte Kreis ist der Trefferkreis; ein Getroffener wird wie ueblich einen Stoss weit weggestossen.
     areaHit(x, y, R, amount, hit) {
         const player = typeof Game !== 'undefined' ? Game.player : null;
         let getroffen = 0;
@@ -197,7 +200,7 @@ const GtrArt = {
         ctx.rotate(o.a);
         if (o.glow) Art.glow(ctx, len * 0.55, 0, len * 0.55, GtrCfg.bladeMagic, 0.3 + 0.18 * Math.sin(o.t * 5));
         Art.limb(ctx, -11, 0, -1, 0, 5, GtrCfg.hilt, { lineWidth: lw * 0.45 });
-        Art.body(ctx, -11.5, 0, 2.6, 2.6, o.col === C_GTR_BLACK ? GtrCfg.gold : GtrCfg.steelEdge, { lineWidth: lw * 0.45 });
+        Art.body(ctx, -11.5, 0, 2.6, 2.6, o.col.trim, { lineWidth: lw * 0.45 });
         Art.limb(ctx, -2, -9, -2, 9, 4.4, o.col.edge, { lineWidth: lw * 0.45 });
         Art.shape(ctx, c => {
             c.moveTo(-1, -4.8);
@@ -399,7 +402,7 @@ class GtrRitter extends Enemy {
         switch (this.state) {
             case 'wind':
                 if (this.stateT <= 0) {
-                    this._set('rush', Math.max(0.26, this.laneLen / GTR_RUSH_SPEED));
+                    this._set('rush', this.laneLen / GTR_RUSH_SPEED);
                     GtrArt.mistFx(mx - this.dir.x * 10, my + 8, 6);
                     GtrArt.shake(1.6, 0.08);
                 }
@@ -438,7 +441,9 @@ class GtrRitter extends Enemy {
         if (Math.abs(ax) > 0.2) this.face = ax > 0 ? 1 : -1;
         this.dir = { x: ax, y: ay };
         // Die Bahn, die gleich angesagt wird, ist genau die Bahn, die er entlangstoemt.
-        this.laneLen = Math.max(60, Kit915.laneLength(this, ax, ay, world, this.schwarz ? 330 : 300));
+        // Die Bahn wird mindestens so lang wie die kuerzeste moegliche Ansturm-Strecke - sonst ware die
+        // Zeichnung kuerzer als der Lauf (die Dauer hat eine Untergrenze von 0,26 s).
+        this.laneLen = Math.max(GTR_RUSH_MIN, Kit915.laneLength(this, ax, ay, world, this.schwarz ? 330 : 300));
         this.hitOnce = [];
         this._set('wind', this.schwarz ? 0.5 : 0.55);
     }
@@ -752,7 +757,7 @@ class GtrRiesenritter extends Enemy {
             const von = ziele.length ? ziele[i % ziele.length] : { x: cx, y: cy };
             const x = clamp(von.x + Math.cos(a) * d, room.x + half + 4, room.x + room.w - half - 4);
             const y = clamp(von.y + Math.sin(a) * d * 0.8, room.y + half + 4, room.y + room.h - half - 4);
-            if (!GtrArt.free(world, x, y, half * 0.8)) continue;
+            if (!GtrArt.free(world, x, y, half)) continue;
             const nd = Math.hypot(x - cx, y - cy);
             if (nd < 120) continue;                 // nicht direkt neben sich selbst
             if (!best || nd > best.d) best = { x, y, d: nd };
@@ -767,7 +772,9 @@ class GtrRiesenritter extends Enemy {
         if (this.dead) return;
         const st = this.state;
         const k = this._k();
-        const s = camera.worldToScreen(this.centerX(), this.centerY() + 12);
+        // Genau auf Hoehe des Trefferkreises (areaHit nutzt centerY), sonst traefe es ausserhalb
+        // des gezeichneten Rings.
+        const s = camera.worldToScreen(this.centerX(), this.centerY());
         if (st === 'spinWind' || st === 'spin') {
             LateWorldArt.warn(ctx, s.x, s.y, this.spinR, st === 'spin' ? 1 : k, GtrCfg.warnSpin);
             if (st === 'spinWind') {
