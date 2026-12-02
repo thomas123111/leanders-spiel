@@ -71,7 +71,8 @@ function standLaden() {
         if (!w || w.advent) continue;
         if (!w.nr && i > hoechsteNr) hoechsteNr = i;
         if (w.nr > hoechsteNr) hoechsteNr = w.nr;
-        if (i <= 65 && w.theme !== 'tageswelt' && w.theme && themen.indexOf(w.theme) < 0) themen.push(w.theme);
+        // Als Vorbild taugt jede gebaute Welt: die handgebauten bis 65 und die neuen ab 67
+        if (w.theme !== 'tageswelt' && w.theme && themen.indexOf(w.theme) < 0) themen.push(w.theme);
         // Die Tageswelten unten stehen schon in ihrer eigenen Datei – ihre Namen kommen von dort
         if (w.theme !== 'tageswelt') {
             if (w.name) namen.push(w.name);

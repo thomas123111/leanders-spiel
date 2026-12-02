@@ -782,15 +782,24 @@ console.log(`${st.fehl.length ? 'FEHLER' : 'OK  '} Weltuenbergang: `
 
 // ── Morgen: eine zweite Tageswelt kommt hinten an ──
 // Reine Datenrechnung in einer zweiten Umgebung: utils und data ueber der echten Tageswelt-Datei,
-// aber mit einer zweiten Welt mehr. Ihre Nummer ist 73 – die Nummern 67 bis 72 haben die neuen
-// handgebauten Welten. Sie landet auf Platz 77, kein Platz einer vorhandenen Welt rueckt.
+// aber mit einer zweiten Welt mehr. Ihre Nummer ist die hoechste vergebene plus 1 (heute 73, genau wie
+// tools/tageswelt-neu.mjs sie waehlt) und ihr Platz ist Nummer + 4 – sie landet hinter den sechs neuen
+// Welten, kein Platz einer vorhandenen Welt rueckt.
 const morgen = vm.createContext({ console, Date, Math, JSON, Number, String, Array, Object, isNaN });
 // Reihenfolge wie im Spiel: die echte Tageswelt-Datei, dahinter die zweite Welt, erst dann data.js -
 // das Anhaengen an WORLDS bleibt also der echte Code aus js/data.js.
 for (const n of ['utils', 'tageswelten']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js/' + n + '.js'), 'utf8'), morgen, { filename: 'js/' + n + '.js' });
 }
-vm.runInContext(`TAGESWELTEN.push({ nr: 73, datum: '2099-01-01', name: 'Sternenwiese', emoji: '\u{1F31F}',
+// Die neue Nummer holt sich der Block selbst – dieselbe Rechnung wie tools/tageswelt-neu.mjs: die
+// hoechste vergebene Nummer ALLER normalen Welten plus 1. Gerechnet im laufenden Spiel-Kontext, weil dort
+// beide Gruppen schon beisammen sind (die Tageswelt-Datei allein kennt die 67 bis 72 nicht).
+const nrMorgen = vm.runInContext(`(function () {
+    let h = 0;
+    WORLDS.forEach((w, i) => { if (!w || w.advent) return; const z = w.nr || i; if (z > h) h = z; });
+    return h;
+})()`, ctx) + 1;
+vm.runInContext(`TAGESWELTEN.push({ nr: ${nrMorgen}, datum: '2099-01-01', name: 'Sternenwiese', emoji: '\u{1F31F}',
     accent: '#ff00ff', himmel: ['#000000', '#111111'], boden: ['#222222', '#333333'],
     deko: ['\u{1F31F}', '\u{2728}'], gegnerVon: 'jellyfish', bossVon: 'penguin',
     boss: 'Seestern-Koenig', regel: 'rueckenwind', satz: 'Zweite Tageswelt fuer diesen Test.', theme: 'tageswelt' });`,
@@ -798,14 +807,19 @@ vm.runInContext(`TAGESWELTEN.push({ nr: 73, datum: '2099-01-01', name: 'Sternenw
 vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8'), morgen, { filename: 'js/data.js' });
 const du = vm.runInContext(`(function () {
     const fehl = [];
-    if (LAST_WORLD !== 77) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt 77');
-    if (ALLE_WELTEN !== 77) fehl.push('ALLE_WELTEN ' + ALLE_WELTEN + ' statt 77');
+    // Die sechs neuen Welten enden fest bei Platz 76; jede Tageswelt kommt dahinter dazu. Die Zahl hier
+    // ist die geaenderte Liste (die angehaengte Welt mitgezaehlt) – der Block laeuft also auch in einer
+    // Wegwerfkopie mit schon zwei Tageswelten durch.
+    const letzte = 76 + TAGESWELTEN.length - 1;
+    if (LAST_WORLD !== letzte) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt ' + letzte);
+    if (ALLE_WELTEN !== letzte) fehl.push('ALLE_WELTEN ' + ALLE_WELTEN + ' statt ' + letzte);
     if (SIEG_WELT !== 65) fehl.push('SIEG_WELT ' + SIEG_WELT + ' statt 65');
     // Die Kette: 70 (Welt 66) -> 71 (Welt 67 Flammenhof) -> … -> 76 (Welt 72) -> 77 (Welt 73 Sternenwiese)
     if (naechsteNormaleWelt(70) !== 71) fehl.push('auf Platz 70 folgt ' + naechsteNormaleWelt(70) + ' statt 71');
     if (naechsteNormaleWelt(76) !== 77) fehl.push('auf Platz 76 folgt ' + naechsteNormaleWelt(76) + ' statt 77');
     if (!hatWeitereWelt(76)) fehl.push('nach Platz 76 heisst es „keine weitere Welt“');
-    if (hatWeitereWelt(77)) fehl.push('nach Platz 77 gibt es noch eine Welt');
+    if (naechsteNormaleWelt(letzte - 1) !== letzte) fehl.push('auf Platz ' + (letzte - 1) + ' folgt ' + naechsteNormaleWelt(letzte - 1) + ' statt ' + letzte);
+    if (hatWeitereWelt(letzte)) fehl.push('nach Platz ' + letzte + ' gibt es noch eine Welt');
     // Kein vorhandener Platz hat seine Zahl geaendert
     if (weltAnzeige(65) !== 65) fehl.push('Platz 65 heisst Welt ' + weltAnzeige(65) + ' statt Welt 65');
     if (weltAnzeige(70) !== 66) fehl.push('Platz 70 heisst Welt ' + weltAnzeige(70) + ' statt Welt 66');
@@ -816,14 +830,14 @@ const du = vm.runInContext(`(function () {
     if (weltKopf(71) !== 'Welt 67 \u00b7 Flammenhof') fehl.push('Kopf von Platz 71: ' + weltKopf(71));
     if (weltAnzeige(76) !== 72) fehl.push('Platz 76 heisst Welt ' + weltAnzeige(76) + ' statt Welt 72');
     // Die zweite Tageswelt ganz hinten
-    if (weltAnzeige(77) !== 73) fehl.push('Platz 77 heisst Welt ' + weltAnzeige(77) + ' statt Welt 73');
-    if (weltKopf(77) !== 'Welt 73 \u00b7 Sternenwiese') fehl.push('Kopf von Platz 77: ' + weltKopf(77));
-    if (weltPlatz(73) !== 77) fehl.push('Welt 73 liegt auf Platz ' + weltPlatz(73) + ' statt 77');
+    if (weltAnzeige(letzte) !== ${nrMorgen}) fehl.push('Platz ' + letzte + ' heisst Welt ' + weltAnzeige(letzte) + ' statt Welt ${nrMorgen}');
+    if (weltKopf(letzte) !== 'Welt ${nrMorgen} \u00b7 Sternenwiese') fehl.push('Kopf von Platz ' + letzte + ': ' + weltKopf(letzte));
+    if (weltPlatz(${nrMorgen}) !== letzte) fehl.push('Welt ${nrMorgen} liegt auf Platz ' + weltPlatz(${nrMorgen}) + ' statt ' + letzte);
     if (weltPlatz(67) !== 71) fehl.push('Welt 67 liegt auf Platz ' + weltPlatz(67) + ' statt 71');
     // Advents-Welten haben keine Zahl: ihr Kopf nennt den Namen genau einmal
     if (weltKopf(66) !== worldInfo(66).name) fehl.push('Kopf der Adventswelt 66: ' + weltKopf(66));
-    if (NORMALE_WELTEN[NORMALE_WELTEN.length - 1] !== 77) fehl.push('die Reihenfolge endet mit ' + NORMALE_WELTEN[NORMALE_WELTEN.length - 1]);
-    return { fehl, letzte: LAST_WORLD, naechster: naechsteNormaleWelt(76) };
+    if (NORMALE_WELTEN[NORMALE_WELTEN.length - 1] !== letzte) fehl.push('die Reihenfolge endet mit ' + NORMALE_WELTEN[NORMALE_WELTEN.length - 1]);
+    return { fehl, letzte: LAST_WORLD, naechster: naechsteNormaleWelt(76), naechste: weltAnzeige(naechsteNormaleWelt(76)) };
 })()`, morgen);
 // Ohne jede Tageswelt (der Ausgangszustand eines frischen Zweigs) darf die Lücke nichts verschieben.
 const leer = vm.createContext({ console, Date, Math, JSON, Number, String, Array, Object, isNaN });
@@ -835,10 +849,14 @@ vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8'), leer, { 
 const ol = vm.runInContext(`(function () {
     const fehl = [];
     if (TAGESWELT_AB !== 0) fehl.push('TAGESWELT_AB ' + TAGESWELT_AB + ' statt 0');
-    // Ohne Tageswelt ruecken die sechs neuen Welten auf die Plaetze 70 bis 75 hoch – die Luecke bleibt.
+    // Ausnahme von der Platzregel, die hier absichtlich gemessen wird: ohne JEDEN Tageswelt-Eintrag ist
+    // das Verzeichnis hinter den Advents-Plaetzen dicht – die sechs neuen Welten ruecken auf 70 bis 75
+    // hoch und behalten trotzdem ihre Zahl. js/tageswelten.js wird nie geloescht (append-only), in der
+    // echten Datei steht also immer mindestens Nummer 66, und dann gilt Platz = Nummer + 4.
     if (LAST_WORLD !== 75) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt 75');
     if (weltAnzeige(70) !== 67) fehl.push('Platz 70 heisst Welt ' + weltAnzeige(70) + ' statt Welt 67');
-    if (weltPlatz(72) !== 75) fehl.push('Welt 72 liegt auf Platz ' + weltPlatz(72) + ' statt 75');
+    if (weltPlatz(67) !== 70) fehl.push('Welt 67 liegt ohne Tageswelt auf Platz ' + weltPlatz(67) + ' statt 70');
+    if (weltPlatz(72) !== 75) fehl.push('Welt 72 liegt ohne Tageswelt auf Platz ' + weltPlatz(72) + ' statt 75');
     if (weltAnzeige(65) !== 65) fehl.push('Platz 65 heisst Welt ' + weltAnzeige(65) + ' statt Welt 65');
     if (weltAnzeige(30) !== 30) fehl.push('Platz 30 heisst Welt ' + weltAnzeige(30) + ' statt Welt 30');
     if (weltText(66) !== worldInfo(66).name) fehl.push('Adventswelt ohne Tageswelten: ' + weltText(66));
@@ -848,7 +866,7 @@ const ol = vm.runInContext(`(function () {
 if (du.fehl.length || ol.fehl.length) failed++;
 console.log(`${du.fehl.length ? 'FEHLER' : 'OK  '} Morgen (zwei Tageswelten): `
 + (du.fehl.length ? du.fehl.join('; ')
-    : `letzte Welt ist Platz ${du.letzte}, nach Platz 76 (Welt 72) kommt Platz ${du.naechster} (Welt 73)`));
+    : `letzte Welt ist Platz ${du.letzte}, nach Platz 76 (Welt 72) kommt Platz ${du.naechster} (Welt ${du.naechste})`));
 console.log(`${ol.fehl.length ? 'FEHLER' : 'OK  '} Ohne Tageswelt: `
     + (ol.fehl.length ? ol.fehl.join('; ') : 'Welten bis 65 behalten ihre Zahl, die neuen Welten ruecken auf 70 bis 75 hoch, die Luecke bleibt'));
 
@@ -865,8 +883,10 @@ const nn = vm.runInContext(`(function () {
         [71, 75, 'Saurierklippen', 'saurierklippen', 'SkfSaurier', 'SkfRiesensaurier'],
         [72, 76, 'Geisterturnier', 'geisterturnier', 'GtrRitter', 'GtrRiesenritter'],
     ];
-    if (LAST_WORLD !== 76) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt 76');
-    if (ALLE_WELTEN !== 76) fehl.push('ALLE_WELTEN ' + ALLE_WELTEN + ' statt 76');
+    // Die sechs Welten enden bei Platz 76; dahinter haengt nur noch, was an Tageswelten schon da ist.
+    const letzte = 76 + TAGESWELTEN.length - 1;
+    if (LAST_WORLD !== letzte) fehl.push('LAST_WORLD ' + LAST_WORLD + ' statt ' + letzte);
+    if (ALLE_WELTEN !== letzte) fehl.push('ALLE_WELTEN ' + ALLE_WELTEN + ' statt ' + letzte);
     if (worldInfo(70).theme !== 'tageswelt') fehl.push('Platz 70 ist keine Tageswelt mehr');
     for (const e of erwartet) {
         const nr = e[0], platz = e[1], name = e[2], theme = e[3];
