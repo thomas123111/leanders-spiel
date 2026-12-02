@@ -195,6 +195,17 @@ const SkfArt = {
         return world.collideRect({ x: x - r, y: y - r, w: r * 2, h: r * 2 }).length === 0;
     },
 
+    // Laenge eines Bandes: von seinem eigenen Ursprung aus gemessen, mit demselben Punkte-Test der
+    // Welt, den der Stachel spaeter selbst macht. Die Haus-Hilfsfunktion Kit915.laneLength misst von
+    // der Ecke der Figur - von hier aus waere die angesagte Bahn bis zu einer halben Figur zu lang.
+    bandLength(world, x, y, ux, uy, gewollt, boden) {
+        if (!world || !world.isWall) return gewollt;
+        for (let d = 8; d <= gewollt; d += 8) {
+            if (world.isWall(x + ux * d, y + uy * d)) return Math.max(boden, d - 8);
+        }
+        return gewollt;
+    },
+
     // nicht mehr als `cap` eigene Geschosse dieser Art gleichzeitig unterwegs
     unterCap(list, cap, K) {
         let n = 0;
@@ -654,8 +665,9 @@ class SkfSaurier extends Enemy {
         // Ansatz: die Bahn steht fest und wird waehrend des Fluges nicht mehr umgeworfen
         const a = Math.atan2(zy, zx);
         const ux = Math.cos(a), uy = Math.sin(a);
-        const len = Math.max(70, Kit915.laneLength(this, ux, uy, world, SKF_SPIKE_MAX));
-        this.band = { x: this.centerX() + ux * 20, y: this.centerY() + uy * 16, a, len, w: SKF_SPIKE_LANE_W };
+        const ox = this.centerX() + ux * 18, oy = this.centerY() + uy * 18;
+        const len = SkfArt.bandLength(world, ox, oy, ux, uy, SKF_SPIKE_MAX, 70);
+        this.band = { x: ox, y: oy, a, len, w: SKF_SPIKE_LANE_W };
         if (Math.abs(ux) > 0.25) this.face = ux > 0 ? 1 : -1;
         this.look.x = ux;
         this.look.y = uy;
@@ -853,7 +865,7 @@ class SkfRiesensaurier extends Enemy {
         if (near) { ax = near.t.x - mx; ay = near.t.y - my; }
         const al = Math.hypot(ax, ay) || 1;
         ax /= al; ay /= al;
-        const len = Math.max(90, Kit915.laneLength(this, ax, ay, world, SKF_GUST_MAX));
+        const len = SkfArt.bandLength(world, mx, my, ax, ay, SKF_GUST_MAX, 90);
         this.band = { x: mx, y: my, a: Math.atan2(ay, ax), len, w: SKF_GUST_W };
         if (Math.abs(ax) > 0.2) this.face = ax > 0 ? 1 : -1;
         this.look.x = ax;
