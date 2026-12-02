@@ -475,6 +475,7 @@ class YtgSpikeField {
         this.age = 0;
         this.rise = 0;
         this.hitDone = false;
+        this.hitOnce = [];
         this.gone = false;
         this.seed = Math.random() * 10;
         // nur fuer die Sortierfolge der Zeichenliste (Figuren nach Fusspunkt)
@@ -683,7 +684,7 @@ class YtgYeti extends Enemy {
         switch (this.state) {
             case 'throwWind':
                 if (this.stateT <= 0) {
-                    this._fire(projectiles, mx, my);
+                    this._fire(projectiles, mx, my, world);
                     this._set('throw', 0.22);
                 }
                 break;
@@ -698,7 +699,7 @@ class YtgYeti extends Enemy {
     }
 
     // Garbe: einer pro Freund dazu, der Rest faechert um das naechste Ziel herum
-    _fire(projectiles, mx, my) {
+    _fire(projectiles, mx, my, world) {
         const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
         if (!list) return;
         let live = 0;
@@ -716,7 +717,11 @@ class YtgYeti extends Enemy {
             pts.push(basis + (i % 2 ? -0.3 : 0.3) * Math.ceil(i / 2));
         }
         const h = this._hand();
-        const sx = mx + h.dx, sy = my + h.dy;
+        let sx = mx + h.dx, sy = my + h.dy;
+        // Direkt in der Wand duerfen die Eisbloecke nicht entstehen: ein Geschoss in einem
+        // Wandbild stirbt im ersten Bild (js/weapons.js:440), die ganze Garbe waere weg.
+        // Dann wirft er aus der Korpermitte - die steht immer auf festem Boden.
+        if (!YtgArt.free(world, sx, sy, 4)) { sx = mx; sy = my; }
         let n = 0;
         for (const a of pts) {
             if (n >= this._garbe() || live >= ICE_CAP) break;
@@ -756,10 +761,12 @@ class YtgYeti extends Enemy {
 
 
     // Wurfsand: der Punkt, an dem die Eisbloecke entstehen und den Ansagering zeigen -
-    // waechst mit der Groesse der Figur (Zeichnen und Werfen lesen denselben Punkt).
+    // waechst mit der Groesse der Figur und bleibt in der Hitbox (30 x 30). Draussen waere
+    // gefaehrlich: haengt die Hand in einem Wandbild, stirbt jeder Block im ersten Bild
+    // (js/weapons.js:440) und die ganze Garbe verpufft.
     _hand() {
         const f = this.scale / 0.4;
-        return { dx: this.face * 16 * f, dy: -12 * f, r: 8 * f };
+        return { dx: this.face * Math.min(11, 12 * f), dy: -Math.min(11, 10 * f), r: 8 * f };
     }
 
     // Ansage: Pfeilspitzen in Wurfrichtung, ehe die Garbe fliegt
@@ -787,7 +794,7 @@ class YtgYeti extends Enemy {
         ctx.translate(cx, foot);
         this._body(ctx, false);
         ctx.restore();
-        if (this.isKeyGhost) LateWorldArt.keyBadge(ctx, cx, pos.y - 42 + Math.sin(Art.time * 3 + this.seed) * 2);
+        if (this.isKeyGhost) LateWorldArt.keyBadge(ctx, cx, pos.y - 46 + Math.sin(Art.time * 3 + this.seed) * 2);
     }
 
     _body(ctx, dead) {
@@ -880,7 +887,6 @@ class YtgRiesenyeti extends Enemy {
         this.moving = false;
         this.angry = 0;
         this.bigHits = 0;
-        this.hitOnce = [];
         // Hammerschlag
         this.spots = [];
         this.swing = 0;
