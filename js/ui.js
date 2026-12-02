@@ -251,8 +251,9 @@ const UI = {
     },
 
     // ── Shop ──
-    // Vier Abteilungen links (Wunsch von Leander, 29.10.2026): Wochenbelohnung, Upgrades, Coinshop,
-    // Wechselstube. Rechts steht die gewählte Abteilung und scrollt nach unten (Leander 19.10.2026:
+    // Fünf Abteilungen links (Wunsch von Leander, 29.10.2026; Skins-Abteilung 02.12.2026):
+    // Wochenbelohnung, Upgrades, Skins, Coinshop, Wechselstube. Rechts steht die gewählte Abteilung
+    // und scrollt nach unten (Leander 19.10.2026:
     // „beim Shop soll es doch runtergehen“); Abschnitte sind Überschriften über die ganze Breite.
     // Das Aussehen der Leiste liefert css/shop2.css (.shop-split > .shop-nav + .page-body.shop-body).
     // Die gewählte Abteilung bleibt beim Neuzeichnen und beim nächsten Öffnen erhalten (Start: Coinshop).
@@ -260,10 +261,10 @@ const UI = {
     _starPack: 1,      // gewähltes Böse-Sterne-Paket (1 bis 10 Stück)
     _boxPack: 1,       // gewähltes Glücksbox-Paket – js/ui-box.js liest und setzt diesen Wert
 
-    // Reihenfolge der Leiste, wie bestellt: Wochenbelohnung, Upgrades, Coinshop, Wechselstube
+    // Reihenfolge der Leiste: Wochenbelohnung, Upgrades, Skins, Coinshop, Wechselstube
     _shopTabs() {
         return [['woche', '🎁', 'Wochen&shy;belohnung'], ['up', '🎖️', 'Upgrades'],
-            ['coin', '🪙', 'Coinshop'], ['wechsel', '🏦', 'Wechselstube']];
+            ['skins', '👕', 'Skins'], ['coin', '🪙', 'Coinshop'], ['wechsel', '🏦', 'Wechselstube']];
     },
 
     renderShop() {
@@ -271,8 +272,9 @@ const UI = {
         if (!this._shopTabs().some(t => t[0] === this._shopTab)) this._shopTab = 'coin';
         const body = this._shopTab === 'woche' ? this._shopWocheTabHtml()
             : this._shopTab === 'up' ? this._shopUpHtml()
-                : this._shopTab === 'wechsel' ? this._shopWechselHtml()
-                    : this._shopCoinHtml();
+                : this._shopTab === 'skins' ? this._extShopCards('skins')
+                    : this._shopTab === 'wechsel' ? this._shopWechselHtml()
+                        : this._shopCoinHtml();
         const nav = this._shopTabs().map(([id, ico, name]) =>
             `<button class="nav-btn${id === this._shopTab ? ' on' : ''}" data-act="shoptab" data-tab="${id}" ` +
             `aria-pressed="${id === this._shopTab ? 'true' : 'false'}"><i>${ico}</i>${name}</button>`).join('');
