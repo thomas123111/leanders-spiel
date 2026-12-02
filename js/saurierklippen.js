@@ -152,7 +152,6 @@ const SkfArt = {
             if (!this.inBand(band, t.x, t.y)) continue;
             if (hit) hit.push(t.ref);
             n++;
-            t.windDx = dx; t.windDy = dy;
             this.shove(t, dx, dy, pushDist, world);
         }
         return n;
@@ -261,6 +260,7 @@ const SkfArt = {
     warnCircle(ctx, x, y, R, k, color) {
         const prev = ctx.globalAlpha;
         const pulse = 0.5 + 0.5 * Math.sin(Art.time * 14);
+        ctx.save();
         ctx.fillStyle = color;
         ctx.strokeStyle = color;
         ctx.globalAlpha = prev * (0.14 + 0.14 * k);
@@ -277,6 +277,7 @@ const SkfArt = {
         ctx.arc(x, y, R, 0, TAU);
         ctx.stroke();
         ctx.globalAlpha = prev;
+        ctx.restore();
     },
 
     // ── Stachel (Entwurf-Funktion `stachel`): nach rechts zeigend, rotierbar ──
@@ -574,6 +575,7 @@ class SkfSaurier extends Enemy {
         this.state = 'idle';
         this.stateT = 0;
         this.stateDur = 0;
+        this.tellEcht = 0;              // echte Sekunden der laufenden Ansage
         this.cool = randRange(0.9, 2.0);
         this.step = Math.random() * 6;
         this.golden = false;
@@ -615,7 +617,16 @@ class SkfSaurier extends Enemy {
         this.step += dt;
         this.stateT -= dt;
         switch (this.state) {
-            case 'spikeWind':
+            case 'spikeWind': {
+                // Echte Sekunden der Vorwarnung mitzaehlen: ein normaler Gegner laeuft in seinem
+                // Takt, und der Takt kann sich mitten in der Ansage aendern (Partymodus, Verlangsamer).
+                const echt = dt / Math.max(0.2, this._tempoEff || 1);
+                const mindestzeit = (typeof BOSS_TELL_MIN === 'number' ? BOSS_TELL_MIN : 0.35) + 0.02;
+                this.tellEcht += echt;
+                if (this.stateT <= 0 && this.tellEcht < mindestzeit) {
+                    this.stateT = dt;                       // Ansage haelt noch ein Bild lang
+                    break;
+                }
                 if (this.stateT <= 0) {
                     const list = projectiles || (typeof Game !== 'undefined' ? Game.projectiles : null);
                     if (list && SkfArt.unterCap(list, SKF_SPIKE_CAP, SkfStachel) && this.band) {
@@ -626,6 +637,7 @@ class SkfSaurier extends Enemy {
                     this._set('spit', 0.22);
                 }
                 break;
+            }
             case 'spit':
                 if (this.stateT <= 0) {
                     this.cool = this.golden ? randRange(1.2, 1.8) : randRange(1.7, 2.5);
@@ -676,6 +688,7 @@ class SkfSaurier extends Enemy {
         // rechnen: die Vorwarnung sieht mindestens BOSS_TELL_MIN Sekunden lang aus (mit Spielraum).
         const takt = Math.max(1, this.tempo || 1, this._tempoEff || 1);
         const mindestzeit = (typeof BOSS_TELL_MIN === 'number' ? BOSS_TELL_MIN : 0.35) * 1.08;
+        this.tellEcht = 0;
         this._set('spikeWind', Math.max(this.golden ? 0.44 : 0.56, mindestzeit * takt));
     }
 
@@ -781,6 +794,7 @@ class SkfRiesensaurier extends Enemy {
         this.moving = false;
         this.band = null;
         this.spots = [];
+        this.drops = [];
         this.hitOnce = [];
         this.drops = [];
     }
@@ -983,11 +997,17 @@ class SkfRiesensaurier extends Enemy {
             }
             return;
         }
-        if (st === 'hailWind') {
-            for (const s of this.spots) {
+        if (st === 'hailWind' || st === 'hailFall') {
+            // Die Kreise bleiben stehen, bis ihr Stachel aufgeschlagen ist: waehrend des Falls
+            // schrumpft sonst die Ansage zu einem Punkt, getroffen wird aber der ganze Kreis.
+            const fest = st === 'hailFall';
+            for (let i = 0; i < this.spots.length; i++) {
+                const tropfen = this.drops[i];
+                if (tropfen && tropfen.dead) continue;
+                const s = this.spots[i];
                 const p = camera.worldToScreen(s.x, s.y);
-                SkfArt.warnCircle(ctx, p.x, p.y, SKF_HAIL_R, k, SkfCfg.warn);
-                SkfArt.spike(ctx, p.x, p.y - 2, 7, Math.PI / 2, Art.alpha(SkfCfg.spike, 0.45 + 0.4 * k));
+                SkfArt.warnCircle(ctx, p.x, p.y, SKF_HAIL_R, fest ? 1 : k, SkfCfg.warn);
+                SkfArt.spike(ctx, p.x, p.y - 2, 7, Math.PI / 2, Art.alpha(SkfCfg.spike, fest ? 0.85 : 0.45 + 0.4 * k));
             }
         }
     }
