@@ -46,7 +46,7 @@ const YtgCfg = {
 // Eine Zahl pro Mass: Zeichnen und Trefferrechnung lesen dieselbe Konstante (Hausregel Welt 62).
 const ICE_R = 8;                 // halbe Breite eines Eisblocks
 const ICE_CAP = 26;              // hoechstens so viele Eisbloecke gleichzeitig unterwegs
-const SPIKE_R = 100;             // Hammerschlag: angesagter Kreis = Trefferkreis
+const SPIKE_R = 88;              // Hammerschlag: angesagter Kreis = Trefferkreis
 const TORN_HALF = 30;            // Eis-Tornado: halbe Breite der angesagten Strasse = Trefferabstand
 const TORN_R = 26;               // sichtbarer Radius des Wirbels (bleibt innerhalb der Strasse)
 const TORN_SPD = 108;            // echte px pro Sekunde, mit denen der Wirbel ueber das Feld zieht
@@ -475,20 +475,21 @@ class YtgSpikeField {
         this.age = 0;
         this.rise = 0;
         this.hitDone = false;
-        this.hitOnce = [];
         this.gone = false;
         this.seed = Math.random() * 10;
         // nur fuer die Sortierfolge der Zeichenliste (Figuren nach Fusspunkt)
         this.x = x - R;
-        this.y = y - R * 0.5;
+        this.y = y - R;
         this.w = R * 2;
-        this.h = R;
+        this.h = R * 2;
         const pts = [];
         const ringe = [[0, 1], [R * 0.32, 5], [R * 0.62, 9], [R * 0.88, 13]];
         for (const [rad, n] of ringe) {
             for (let i = 0; i < n; i++) {
                 const a = (i * TAU) / n + rad * 0.05 + this.seed;
-                pts.push({ dx: Math.cos(a) * rad, dy: Math.sin(a) * rad * 0.55, h: 34 - rad * 0.12, w: 11 });
+                // dieselbe Rundung wie der angesagte Kreis - nur ganz leicht gepresst, damit die
+                // Stacheln genau die Flaeche fuellen, die spaeter trifft
+                pts.push({ dx: Math.cos(a) * rad, dy: Math.sin(a) * rad * 0.9, h: 34 - rad * 0.12, w: 11 });
             }
         }
         this.spikes = pts;
@@ -525,7 +526,7 @@ class YtgSpikeField {
         const prev = ctx.globalAlpha;
         ctx.fillStyle = Art.alpha(YtgCfg.frostGlow, 0.18 * q);
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, this.R, this.R * 0.55, 0, 0, TAU);
+        ctx.ellipse(p.x, p.y, this.R, this.R * 0.9, 0, 0, TAU);
         ctx.fill();
         ctx.globalAlpha = prev;
     }
@@ -639,7 +640,6 @@ class YtgYeti extends Enemy {
         this.step = 0;
         this.moving = false;
         this.dir = { x: 1, y: 0 };
-        this.aims = [];
         this._keyInit = false;
     }
 
@@ -692,10 +692,6 @@ class YtgYeti extends Enemy {
                     this.cool = this.blue ? randRange(1.3, 1.9) : randRange(1.8, 2.6);
                     this._set('walk', 0);
                 }
-                break;
-            case 'hop':
-                this._hop(dt, world, dist, dx, dy);
-                if (this.stateT <= 0) this._set('walk', 0);
                 break;
             default: this._walk(dt, world, player, dist, dx, dy);
         }
@@ -758,14 +754,6 @@ class YtgYeti extends Enemy {
         this._set('throwWind', this.blue ? 0.44 : 0.56);
     }
 
-    // kurzer Satz beiseite, damit er nicht feststeht
-    _hop(dt, world, dist, dx, dy) {
-        const vx = dist > 40 ? dx / dist : 0, vy = dist > 40 ? dy / dist : 0;
-        Kit915.rush(this, (-vx * 0.4 + dy / dist) * this.speed * 1.4 * dt, (-vy * 0.4 - dx / dist) * this.speed * 1.4 * dt, world);
-        this.moving = true;
-        this.step += dt * 13;
-        if (Math.random() < dt * 12) YtgArt.snowFx(this.centerX(), this.y + this.h - 2, 3);
-    }
 
     // Wurfsand: der Punkt, an dem die Eisbloecke entstehen und den Ansagering zeigen -
     // waechst mit der Groesse der Figur (Zeichnen und Werfen lesen denselben Punkt).
@@ -1008,25 +996,42 @@ class YtgRiesenyeti extends Enemy {
         const ziel = na ? { x: na.t.x, y: na.t.y } : { x: this.centerX() + this.face * 90, y: this.centerY() };
         pkt.push(this._spikeSpot(r, ziel.x, ziel.y));
         if (this.phase === 2) {
-            const a = Math.atan2(ziel.y - this.centerY(), ziel.x - this.centerX()) + 0.9;
-            pkt.push(this._spikeSpot(r, ziel.x + Math.cos(a) * SPIKE_R * 1.7, ziel.y + Math.sin(a) * SPIKE_R * 1.7));
+            // zweiter Kreis daneben - und nicht auf dem ersten, sonst liegen zwei Felder
+            // uebereinander, obwohl nur einer zu sehen ist
+            const grund = Math.atan2(ziel.y - this.centerY(), ziel.x - this.centerX());
+            for (const dreh of [0.9, 2.1, -0.9, -2.1, 3.1]) {
+                const k = this._spikeSpot(r, pkt[0].x + Math.cos(grund + dreh) * SPIKE_R * 1.8,
+                    pkt[0].y + Math.sin(grund + dreh) * SPIKE_R * 1.8);
+                if (Math.hypot(k.x - pkt[0].x, k.y - pkt[0].y) >= SPIKE_R * 1.05) { pkt.push(k); break; }
+            }
         }
         this.spots = pkt.filter(p => !!p);
         if (!this.spots.length) this.spots = [this._spikeSpot(r, this.centerX() + this.face * 120, this.centerY())];
         if (Math.abs(this.spots[0].x - this.centerX()) > 10) this.face = this.spots[0].x > this.centerX() ? 1 : -1;
-        this._set('hammerWind', this.phase === 2 ? 0.62 : 0.84);
+        // In Boss-Zeit angesetzt; BOSS_TEMPO (3,45) macht daraus 0,55 s echte Ansage in Phase 1
+        // und 0,45 s in Phase 2 - so viel Zeit braucht Mark, um den Kreis von 88 px zu verlassen.
+        this._set('hammerWind', this.phase === 2 ? 1.55 : 1.9);
     }
 
-    // Mittelpunkt eines Stachelfelds: ueber dem Ziel, aber so im Raum, dass der Kreis hineinpasst
+    // Mittelpunkt eines Stachelfelds: ueber dem Ziel, aber so im Raum, dass der ganze
+    // angesagte Kreis hineinpasst.
     _spikeSpot(r, x, y) {
-        const rr = SPIKE_R * 0.62;
-        let cx = clamp(x, r.x + rr, Math.max(r.x + rr, r.x + r.w - rr));
-        const cy = clamp(y, r.y + rr, Math.max(r.y + rr, r.y + r.h - rr));
-        // direct vor der Tatze des Yeti waere der Hammerschlag nicht ausweichbar - ruecken
-        if (Math.hypot(cx - this.centerX(), cy - this.centerY()) < 70) {
-            cx = clamp(this.centerX() + this.face * 120, r.x + rr, Math.max(r.x + rr, r.x + r.w - rr));
+        const rr = SPIKE_R;   // der ganze angesagte Kreis muss in den Raum passen
+        const drin = (px, py) => ({
+            x: clamp(px, r.x + rr, Math.max(r.x + rr, r.x + r.w - rr)),
+            y: clamp(py, r.y + rr, Math.max(r.y + rr, r.y + r.h - rr))
+        });
+        const s = drin(x, y);
+        const bx = this.centerX(), by = this.centerY();
+        // Direct vor der Tatze des Yeti waere der Schlag nicht ausweichbar. In Randlagen des
+        // Raums greift die erste Richtung nicht immer - also der Reihe nach probieren.
+        if (Math.hypot(s.x - bx, s.y - by) >= 70) return s;
+        for (const k of [[this.face * 120, 0], [-this.face * 120, 0], [0, -120], [0, 120],
+                [this.face * 96, -96], [this.face * 96, 96]]) {
+            const t = drin(bx + k[0], by + k[1]);
+            if (Math.hypot(t.x - bx, t.y - by) >= 70) return t;
         }
-        return { x: cx, y: cy };
+        return s;
     }
 
     _slam(world) {
