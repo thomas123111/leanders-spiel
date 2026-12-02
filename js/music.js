@@ -60,6 +60,8 @@ const Music = {
         // Welten 67 bis 72 (Plaetze 71 bis 76)
         flammenhof: 'forge', koboldschlucht: 'spooky', monsterstadt: 'zombie',
         yetigipfel: 'dream', saurierklippen: 'dragon', geisterturnier: 'spooky',
+        // Welten 73 bis 75 (Plaetze 77 bis 79)
+        piratenbucht: 'happy', spielzeugkiste: 'chip', riesengarten: 'dream',
         // Advents-Welten 66-69 (nur ueber den Advents-Knopf erreichbar)
         gingerbread: 'happy', glitterforest: 'dream', elfworkshop: 'chip', northpole: 'heaven',
     },

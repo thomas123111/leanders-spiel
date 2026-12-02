@@ -80,7 +80,7 @@ const WORLDS = [
 // ── Handgebaute Welten ab Nummer 67 (Idee von Leander, 02.12.2026) ──
 // Ganz normale Welten: eigene Datei, eigenes Aussehen, eigene Gegend, eigener Boss - keine Tageswelten.
 // `nr` ist die Zahl, die das Kind sieht. Ihr Platz im Verzeichnis ist Nummer + 4 (die vier Adventsplätze
-// 66 bis 69 sind die Lücke, die kein Spielstand hergibt), also 71 bis 76.
+// 66 bis 69 sind die Lücke, die kein Spielstand hergibt), also 71 bis 79.
 const WELTEN_AB_66 = [
     { nr: 67, name: 'Flammenhof', theme: 'flammenhof', accent: '#ff8a2b', emoji: '🐔', boss: 'Glutbello' },
     { nr: 68, name: 'Koboldschlucht', theme: 'koboldschlucht', accent: '#c9a8ff', emoji: '💎', boss: 'Riesen-Schattenkobold' },
@@ -88,12 +88,15 @@ const WELTEN_AB_66 = [
     { nr: 70, name: 'Yetigipfel', theme: 'yetigipfel', accent: '#a8d8ff', emoji: '🏔️', boss: 'Riesen-Eis-Yeti' },
     { nr: 71, name: 'Saurierklippen', theme: 'saurierklippen', accent: '#ff9a5a', emoji: '🦕', boss: 'Riesen-Flugsaurier' },
     { nr: 72, name: 'Geisterturnier', theme: 'geisterturnier', accent: '#3aff9a', emoji: '⚔️', boss: 'Riesen-Rittergeist' },
+    { nr: 73, name: 'Piratenbucht', theme: 'piratenbucht', accent: '#ffd23f', emoji: '🏴‍☠️', boss: 'Kapitän Krake' },
+    { nr: 74, name: 'Spielzeugkiste', theme: 'spielzeugkiste', accent: '#ff5aa0', emoji: '🧸', boss: 'Springteufel Boing' },
+    { nr: 75, name: 'Riesengarten', theme: 'riesengarten', accent: '#7fdc6a', emoji: '🐞', boss: 'Zangenkönig' },
 ];
 
 // ── Welten ab Nummer 66 anhängen: Tageswelten und die neuen handgebauten, nach ihrer Nummer einsortiert ──
 // (js/tageswelten.js läuft vor dieser Datei) Die Advents-Welten behalten ihre Plätze 66 bis 69, dahinter
 // beginnt Platz 70: die niedrigste Nummer zuerst, also Korallengarten (66) auf Platz 70, dann die neuen
-// Welten 67 bis 72 auf den Plätzen 71 bis 76. Kein Platz einer vorhandenen Welt verschiebt sich je, denn
+// Welten 67 bis 75 auf den Plätzen 71 bis 79. Kein Platz einer vorhandenen Welt verschiebt sich je, denn
 // Spielstände merken sich Plätze. Fehlt eine Nummer, rückt der Rest auf - das Verzeichnis bleibt dicht.
 const TAGESWELTEN_LISTE = (typeof TAGESWELTEN === 'undefined' || !Array.isArray(TAGESWELTEN))
     ? [] : TAGESWELTEN;
@@ -104,10 +107,10 @@ const TAGESWELT_AB = Math.max(0, WORLDS.findIndex(w => w && w.theme === 'tageswe
 // Die Plätze der vier Advents-Welten (66 bis 69) – ihre Zahl ist die Grösse der Lücke.
 const ADVENT_PLAETZE = WORLDS.reduce((liste, w, i) => (w && w.advent ? (liste.push(i), liste) : liste), []);
 
-// Letzte NORMALE Welt: die letzte Welt ohne advent-Merkmal – heute Platz 76 (Welt 72 Geisterturnier).
+// Letzte NORMALE Welt: die letzte Welt ohne advent-Merkmal – heute Platz 79 (Welt 75 Riesengarten).
 // Advents-Welten sind nie die letzte Welt, deshalb zählt hier nicht die Länge des Verzeichnisses.
 const LAST_WORLD = WORLDS.reduce((letzte, w, i) => (w.advent ? letzte : i), 0);
-// Höchste Weltennummer überhaupt (76 mit den sechs neuen Welten) – für alles, das jede Welt meint.
+// Höchste Weltennummer überhaupt (79 mit den neun neuen Welten) – für alles, das jede Welt meint.
 const ALLE_WELTEN = WORLDS.length - 1;
 // Die Welt mit dem grossen Finale (Ende WIN): das bleibt Welt 65. Tageswelten dahinter hören wie jede
 // andere Welt mit „Welt geschafft“ auf – einen Endboss für die Tageswelten gibt es nicht.

@@ -1005,6 +1005,47 @@ const WORLD_THEMES = {
         deco: [['rune', 1.3], ['bone', 1.1], ['chain', 1], ['crack', 1], ['pebble', 0.8], ['sparkle', 0.6]], rate: 0.28,
         sk: 'lantern', win: 'rune', glow: '#3aff9a', dark: 0.42, darkCol: '#020608',
     },
+    // ── Die drei neuen Welten (73 bis 75, Geruest – Aussehen nach den Entwurfsbildern) ──
+    // Welt 73: Piratenbucht – Sandstrand mit Palmen und Kokosnuessen, echtes Meer als Wasser,
+    // sandfarbener Fels als Waende (die Klippen der Bucht), Schiffsmuenzen, Seesterne und Knochen am
+    // Boden, Bullaugen in den Waenden (Boss-Raum: die Bucht hinter dem Steg).
+    piratenbucht: {
+        void: '#0a3a5a', vignette: 0.24, shade: '#2f5a6a', fs: 'sand', floor: ['#f2d898', '#d8b060'],
+        ws: 'bricks', wall: '#c8965a', wallF: '#6a4422', accent: '#ffd23f',
+        tints: ['#f8e0a8', '#f2d898', '#ffe8bc', '#c8a058'],
+        deep: 0.46, deepCol: '#1f8ad8', arena: '#f6e2b0',
+        bush: ['#2f8a3a', '#3fae4a', '#8fd06a'], bx: 'berries', bxc: ['#7a4a1a', '#a8763a'],
+        water: 'water', wc: ['#1f8ad8', '#2fc0d8', '#bff0ff'], bone: '#f6ecd6', pad: '#ffd23f',
+        deco: [['coin', 1.3], ['star', 1.2], ['pebble', 1], ['leaf', 1], ['bone', 0.7], ['crack', 0.5]], rate: 0.3,
+        petals: ['#ffffff', '#ffe14d', '#9fe0ff'], sk: 'lantern', win: 'porthole', glow: '#ffe8b0',
+    },
+    // Welt 74: Spielzeugkiste – riesiges Kinderzimmer, Holzboden wie Dielen, Waende aus bunten
+    // Baukloetzen mit Buchstaben, Murmeln und Spielzeug am Boden, verschuettete Farbe als Wasser
+    // (Boss-Raum: die offene Sternenkiste).
+    spielzeugkiste: {
+        void: '#3a1a4a', vignette: 0.22, shade: '#5a3a4a', fs: 'tatami', floor: ['#c98a5a', '#a8703f'],
+        ws: 'blocks', wall: '#ff8ad8', wallF: '#7a3aa8', accent: '#ff5aa0',
+        tints: ['#d89a68', '#c98a5a', '#e0aa78', '#9a6438'],
+        deep: 0.36, deepCol: '#2a1038', arena: '#e8b07a',
+        bush: ['#3aa7ff', '#5fe04a', '#ffd23f'], bx: 'glow', bxc: ['#ffffff', '#ffe14d'],
+        water: 'goo', wc: ['#a12a7a', '#ff5aa0', '#ffd0e8'], bone: '#fff0d8', pad: '#ff5aa0',
+        deco: [['ball', 1.3], ['star', 1.1], ['pencil', 0.9], ['gear', 0.8], ['heart', 0.8], ['sneaker', 0.5]], rate: 0.32,
+        petals: ['#ff5aa0', '#ffe14d', '#5fe04a', '#3aa7ff'], sk: 'balls', win: 'qblock', glow: '#ffd0e8',
+    },
+    // Welt 75: Riesengarten – Mark ist winzig: dunkler Erdboden als Boden, dichte Graswaende,
+    // Gaensebluemchen hoch wie Baeume, Tautropfen als Wasser, Kiesel und Klee am Boden
+    // (Boss-Raum: die Blumenwiese).
+    riesengarten: {
+        void: '#0a2a1a', vignette: 0.2, shade: '#1f4a2a', fs: 'grass', floor: ['#6a5238', '#54402a'],
+        ws: 'foliage', wall: '#3fa03a', wallF: '#1f6a2a', accent: '#7fdc6a',
+        tints: ['#7a5f42', '#6a5238', '#82684a', '#5a4530'],
+        deep: 0.4, deepCol: '#1f4a2a', arena: '#8fc86a',
+        bush: ['#3fa03a', '#5fc04a', '#9be06a'], bx: 'flowers', bxc: ['#ffffff', '#ffd23f'],
+        water: 'water', wc: ['#3fa8d8', '#9fe8ff', '#eaffff'], bone: '#f6ffe8', pad: '#7fdc6a',
+        deco: [['tuft', 1.6], ['daisy', 1.4], ['clover', 1.1], ['leaf', 1], ['pebble', 0.9], ['ladybug', 0.8]], rate: 0.34,
+        flowers: ['#ffffff', '#ffd23f', '#ff9ad0'], petals: ['#ffffff', '#ffd23f', '#ff9ad0'],
+        sk: 'bloom', win: 'crystal', glow: '#e8ffd8',
+    },
     // ── Tageswelten (ab Platz 70, TAGESWELT-SPEZ Abschnitt 4) ──
     // Grundaussehen für jede von der KI erfundene Welt. Die festen Farben sind nur der Notnagel:
     // tagesweltPalette() legt sie aus den Daten der Welt (himmel, boden, accent) neu fest.
@@ -6803,10 +6844,16 @@ const WORLD69_LEVEL = createLateLevel(72, 64, 25, 6969, 8, 4, 4, 2);
 // Welt 67 hat extra viele Sprungpads (die Holzkisten des Hofes) und kaum Lavapfuetzen, Welt 68 kaum
 // Wasser dafuer mehr Fels, Welt 69 viele Glibberflaechen, Welt 70 die meisten Wasserflaechen (die
 // Gletscherspalten), Welt 71 viele Farnhecken, Welt 72 die meisten Schaedel (die Absperrplanken der
-// Turnieranlage). Welt 72 ist die letzte Welt – ihr Sieg beendet das Spiel (Ende WIN).
+// Turnieranlage).
 const FLAMMENHOF_LEVEL = createLateLevel(72, 62, 24, 7171, 3, 5, 4, 4);
 const KOBOLDSCHLUCHT_LEVEL = createLateLevel(70, 62, 24, 7272, 3, 4, 5, 2);
 const MONSTERSTADT_LEVEL = createLateLevel(70, 64, 24, 7373, 6, 5, 4, 2);
 const YETIGIPFEL_LEVEL = createLateLevel(72, 64, 25, 7474, 8, 4, 4, 2);
 const SAURIERKLIPPEN_LEVEL = createLateLevel(70, 62, 25, 7575, 4, 7, 4, 2);
 const GEISTERTURNIER_LEVEL = createLateLevel(72, 62, 25, 7676, 4, 4, 6, 3);
+// Welten 73 bis 75 (Geruest, ausgedacht von Claude, 02.12.2026): gleiche Kartenbauweise. Welt 73 hat die
+// meisten Wasserflaechen (das Meer der Bucht), Welt 74 die meisten Buesche (die Bauklotz-Waende und das
+// Spielzeug im Zimmer), Welt 75 noch mehr Buesche (die riesigen Grashalme) und nur die Tautropfen als Wasser.
+const PIRATENBUCHT_LEVEL = createLateLevel(72, 62, 24, 7777, 7, 5, 4, 3);
+const SPIELZEUGKISTE_LEVEL = createLateLevel(70, 62, 24, 7878, 3, 7, 4, 3);
+const RIESENGARTEN_LEVEL = createLateLevel(70, 64, 25, 7979, 2, 8, 4, 3);

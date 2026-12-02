@@ -319,14 +319,14 @@ function weltTest(platz) {
 
 // ── Ablauf ──
 const stand = standLaden();
-// Naechste Nummer = hoechste vergebene Nummer aller normalen Welten plus 1 (mit den Welten 67 bis 72 also 73).
+// Naechste Nummer = hoechste vergebene Nummer aller normalen Welten plus 1 (mit den Welten 67 bis 75 also 76).
 const nr = stand.hoechsteNr + 1;
 if (nr > 99) {
     console.log('Welt 99 erreicht');
     process.exit(0);
 }
 // Platz = Nummer + 4: die vier Adventsplätze 66 bis 69 sind die Lücke, kein Platz einer vorhandenen Welt
-// verschiebt sich. Mit Welt 73 ist das Platz 77 – hinter den sechs neuen handgebauten Welten.
+// verschiebt sich. Mit Welt 76 ist das Platz 80 – hinter den neun neuen handgebauten Welten.
 const platz = nr + stand.luecke;
 // Für denselben Tag gibt es genau eine Welt (der tägliche Lauf prüft das vorher, hier die Sicherung)
 if (stand.daten.some(d => String(d.datum || '') === heutig()) && process.argv.indexOf('--erneut') < 0) {

@@ -1120,6 +1120,119 @@ const Weltkarte = (function () {
         c.fillStyle = '#ffd23f'; kreis(x + 34 * s, y - 92 * s, 9 * s);
     };
 
+    // ── Wahrzeichen der Welten 73 bis 75 (Piratenbucht, Spielzeugkiste, Riesengarten) ──
+    // Gestrandetes Piratenschiff mit Mast, Segel und Totenkopfflagge (Welt 73).
+    MAL.schiff = function (x, y, s, col) {
+        const holz = col || '#6a3a1a';
+        c.fillStyle = holz;
+        c.beginPath();
+        c.moveTo(x - 92 * s, y - 62 * s); c.lineTo(x + 96 * s, y - 72 * s);
+        c.lineTo(x + 72 * s, y); c.lineTo(x - 68 * s, y);
+        c.closePath(); c.fill();
+        c.strokeStyle = dunkler(holz, 0.45); c.lineWidth = 3 * s; c.lineCap = 'butt';
+        for (let i = 1; i <= 2; i++) {
+            c.beginPath();
+            c.moveTo(x - 88 * s, y - 62 * s + i * 20 * s);
+            c.lineTo(x + 92 * s, y - 72 * s + i * 24 * s);
+            c.stroke();
+        }
+        c.strokeStyle = '#4a2a10'; c.lineWidth = 7 * s; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x - 4 * s, y - 66 * s); c.lineTo(x + 4 * s, y - 178 * s); c.stroke();
+        c.fillStyle = '#f0e8d8';
+        c.beginPath();
+        c.moveTo(x + 8 * s, y - 172 * s); c.lineTo(x + 64 * s, y - 150 * s); c.lineTo(x + 8 * s, y - 108 * s);
+        c.closePath(); c.fill();
+        c.strokeStyle = '#5a4a3a'; c.lineWidth = 2.5 * s; c.stroke();
+        c.fillStyle = '#141018'; rek(x + 2 * s, y - 204 * s, 46 * s, 26 * s);
+        c.fillStyle = '#f6f2e6';
+        kreis(x + 25 * s, y - 194 * s, 7 * s); rek(x + 20 * s, y - 188 * s, 10 * s, 5 * s);
+        c.fillStyle = '#141018';
+        kreis(x + 22 * s, y - 195 * s, 1.9 * s); kreis(x + 28 * s, y - 195 * s, 1.9 * s);
+    };
+    // Holzsteg ueber das Wasser (Welt 73).
+    MAL.steg = function (x, y, s, col) {
+        const holz = col || '#a8763a';
+        c.fillStyle = dunkler(holz, 0.42);
+        for (const dx of [-42, -6, 30]) rek(x + dx * s, y - 36 * s, 8 * s, 36 * s);
+        c.fillStyle = holz;
+        for (let i = 0; i < 7; i++) rek(x - 52 * s + i * 16 * s, y - 46 * s, 13 * s, 13 * s);
+        c.fillStyle = dunkler(holz, 0.22); rek(x - 56 * s, y - 50 * s, 118 * s, 6 * s);
+    };
+    // Mauer aus bunten Baukloetzen mit Buchstaben (Welt 74).
+    MAL.bauklotz = function (x, y, s, col) {
+        const farben = [col || '#e0262f', '#ffd23f', '#3aa7ff', '#5fe04a'];
+        for (let i = 0; i < 4; i++) {
+            const bx = x - 28 * s + (i % 2) * 11 * s, by = y - 34 * s * (i + 1);
+            c.fillStyle = farben[i % farben.length];
+            rund(bx, by + 4 * s, 54 * s, 31 * s, 6 * s); c.fill();
+            c.strokeStyle = '#3a2a4a'; c.lineWidth = 2.5 * s; c.stroke();
+            txt('ABCD'[i], bx + 27 * s, by + 20 * s, 19 * s, '#ffffff');
+        }
+    };
+    // Glasurmel, wie sie lose auf dem Holzboden liegt (Welt 74).
+    MAL.murmel = function (x, y, s, col) {
+        const glas = col || '#3aa7ff';
+        c.fillStyle = 'rgba(40,20,10,0.25)'; ell(x, y - 2 * s, 17 * s, 4 * s);
+        c.fillStyle = glas; kreis(x, y - 19 * s, 19 * s);
+        c.strokeStyle = dunkler(glas, 0.35); c.lineWidth = 2.5 * s;
+        c.beginPath(); c.arc(x, y - 19 * s, 19 * s, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.85)'; kreis(x - 6 * s, y - 26 * s, 5.5 * s);
+    };
+    // Kinderzimmer-Fenster mit Holzrahmen und Sprossen (Welt 74).
+    MAL.fenster = function (x, y, s, col) {
+        c.fillStyle = '#7a4a1a';
+        rund(x - 52 * s, y - 190 * s, 104 * s, 182 * s, 10 * s); c.fill();
+        c.fillStyle = col || '#9fe0ff';
+        rek(x - 44 * s, y - 182 * s, 88 * s, 166 * s);
+        c.fillStyle = '#7a4a1a';
+        rek(x - 3 * s, y - 182 * s, 6 * s, 166 * s);
+        rek(x - 44 * s, y - 100 * s, 88 * s, 6 * s);
+        c.fillStyle = 'rgba(255,255,255,0.5)';
+        dr(x - 40 * s, y - 124 * s, x - 8 * s, y - 178 * s, x - 24 * s, y - 178 * s);
+        dr(x + 8 * s, y - 60 * s, x + 40 * s, y - 116 * s, x + 24 * s, y - 116 * s);
+        c.fillStyle = '#8a5a2a'; rek(x - 58 * s, y - 12 * s, 116 * s, 10 * s);
+    };
+    // Gänseblümchen, hoch wie ein Baum (Welt 75).
+    MAL.riesenblume = function (x, y, s, col) {
+        c.strokeStyle = '#3fa03a'; c.lineWidth = 9 * s; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5 * s, y - 158 * s); c.stroke();
+        c.fillStyle = '#3fa03a';
+        ell(x - 17 * s, y - 62 * s, 18 * s, 7 * s); ell(x + 26 * s, y - 96 * s, 18 * s, 7 * s);
+        const hy = y - 176 * s;
+        c.fillStyle = col || '#ffffff'; c.strokeStyle = '#c9c0d8'; c.lineWidth = 1.6 * s;
+        for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6;
+            c.beginPath();
+            c.ellipse(x + Math.cos(a) * 33 * s, hy + Math.sin(a) * 33 * s, 15 * s, 6.5 * s, a, 0, Math.PI * 2);
+            c.fill(); c.stroke();
+        }
+        c.fillStyle = '#ffd23f'; kreis(x, hy, 19 * s);
+        c.strokeStyle = '#c98a00'; c.lineWidth = 2.5 * s;
+        c.beginPath(); c.arc(x, hy, 19 * s, 0, Math.PI * 2); c.stroke();
+    };
+    // Tautropfen auf dem Erdboden (Welt 75).
+    MAL.tautropfen = function (x, y, s, col) {
+        c.fillStyle = 'rgba(20,60,80,0.25)'; ell(x, y - 2 * s, 18 * s, 4.5 * s);
+        c.fillStyle = col || 'rgba(200,240,255,0.85)';
+        c.beginPath(); c.arc(x, y - 16 * s, 16 * s, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(80,160,220,0.8)'; c.lineWidth = 2 * s;
+        c.beginPath(); c.arc(x, y - 16 * s, 16 * s, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#ffffff'; kreis(x - 5 * s, y - 22 * s, 4 * s);
+    };
+    // Riesige Grashalme, drei Halme je Standpunkt (Welt 75).
+    MAL.grashalm = function (x, y, s, col) {
+        const gras = col || '#3fa03a';
+        for (const [dx, hoehe, neigung] of [[-16, 118, -0.3], [0, 188, 0.22], [18, 140, 0.55]]) {
+            c.fillStyle = hoehe === 188 ? gras : dunkler(gras, 0.14);
+            const ax = x + dx * s;
+            c.beginPath();
+            c.moveTo(ax - 9 * s, y);
+            c.quadraticCurveTo(ax - 3 * s, y - hoehe * s * 0.55, ax + neigung * 84 * s, y - hoehe * s);
+            c.quadraticCurveTo(ax + 5 * s, y - hoehe * s * 0.5, ax + 9 * s, y);
+            c.closePath(); c.fill();
+        }
+    };
+
     // ── Bewegung: wird je Bild neu gezeichnet, nur fuer die sichtbaren Gegenden ──
     const BEW = {
         nebel(x, d) {
@@ -1488,6 +1601,25 @@ const Weltkarte = (function () {
             ma: [['festung', 150, 1.2, '#1c2a28'], ['torbogen', 60, 1.1, '#2a3a34'], ['zelt', 214, 1, '#3a4a44'],
                  ['zaun', 274, .8, '#2a3a30'], ['mond', 104, .9]],
             be: 'nebel', em: [['⚔️', 212, .5, 24]] },
+        // Welten 73 bis 75 (Plaetze 77 bis 79) – Gegenden nach WELTEN-73-75-SPEZ (Entwurf Claude).
+        // 77 Piratenbucht: Sandstrand mit Palmen und Kokosnuessen, Meer mit Wellen, gestrandetes
+        // Piratenschiff mit Totenkopfflagge, Schatztruhen und ein Holzsteg im Wasser.
+        77: { h: ['#3aa7ff', '#ffe8b0'], hu: '#e0c07a', b: ['#f2d898', '#c8a058'], ak: '#ffd23f',
+            ma: [['teich', 40, .7, '#2fc0d8'], ['schiff', 214, .78], ['palme', 60, 1.3, '#3fae4a'],
+                 ['palme', 104, 1, '#2f8f4a'], ['truhe', 150, .8], ['steg', 268, .78]],
+            be: 'blubber', em: [['🏴‍☠️', 212, .5, 26], ['🪙', 92, .35, 18]] },
+        // 78 Spielzeugkiste: riesiges Kinderzimmer – Holzboden, Wand aus bunten Baukloetzen mit
+        // Buchstaben, Murmeln auf dem Boden, grosses Fenster mit Sprossen.
+        78: { h: ['#ffe8f4', '#d8f0ff'], hu: '#d89a68', b: ['#c98a5a', '#9a6438'], ak: '#ff5aa0',
+            ma: [['fenster', 60, .82, '#9fe0ff'], ['bauklotz', 150, 1.15, '#e0262f'],
+                 ['bauklotz', 240, .7, '#ff9a1f'], ['murmel', 104, .9, '#5fe04a'], ['murmel', 196, .6, '#ff5aa0']],
+            be: 'konfetti', em: [['🧸', 212, .62, 26], ['🖍️', 92, .4, 18]] },
+        // 79 Riesengarten: Mark ist winzig – riesige Grashalme, Gaensebluemchen hoch wie Baeume,
+        // Tautropfen und Kiesel auf dunklem Erdboden.
+        79: { h: ['#8fd8ff', '#e8ffd8'], hu: '#4a7a3a', b: ['#6a5238', '#4a3020'], ak: '#7fdc6a',
+            ma: [['grashalm', 40, 1.15], ['riesenblume', 150, 1], ['grashalm', 104, .8, '#5fc04a'],
+                 ['riesenblume', 246, .68], ['tautropfen', 214, .85], ['steinhaufen', 60, .7, '#9a8a7a']],
+            be: 'laub', em: [['🐞', 212, .55, 24], ['💧', 92, .35, 18]] },
     };
 
     // ── Zustand ──

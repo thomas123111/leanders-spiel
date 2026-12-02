@@ -22,9 +22,10 @@ const names = ['TUTORIAL_LEVEL', 'WORLD1_LEVEL', 'WORLD2_LEVEL', 'WORLD3_LEVEL',
     'WORLD58_LEVEL', 'WORLD59_LEVEL', 'WORLD60_LEVEL', 'WORLD61_LEVEL',
     'WORLD62_LEVEL', 'WORLD63_LEVEL', 'WORLD64_LEVEL', 'WORLD65_LEVEL',
     'WORLD66_LEVEL', 'WORLD67_LEVEL', 'WORLD68_LEVEL', 'WORLD69_LEVEL',
-    // Welten 67 bis 72: die Karten folgen der Welt-Nummer, den Platz weist js/main.js ueber weltPlatz()
+    // Welten 67 bis 75: die Karten folgen der Welt-Nummer, den Platz weist js/main.js ueber weltPlatz()
     'FLAMMENHOF_LEVEL', 'KOBOLDSCHLUCHT_LEVEL', 'MONSTERSTADT_LEVEL',
-    'YETIGIPFEL_LEVEL', 'SAURIERKLIPPEN_LEVEL', 'GEISTERTURNIER_LEVEL'];
+    'YETIGIPFEL_LEVEL', 'SAURIERKLIPPEN_LEVEL', 'GEISTERTURNIER_LEVEL',
+    'PIRATENBUCHT_LEVEL', 'SPIELZEUGKISTE_LEVEL', 'RIESENGARTEN_LEVEL'];
 
 const fails = {};
 let gesamt = names.length;

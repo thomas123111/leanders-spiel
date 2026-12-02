@@ -35,6 +35,7 @@ const CORE = [
         'armadillo.js', 'echobat.js', 'hamster.js', 'bear.js', 'seahorse.js', 'mermaid.js', 'owl.js', 'beaver.js',
         'flammenhof.js', 'koboldschlucht.js', 'monsterstadt.js',
         'yetigipfel.js', 'saurierklippen.js', 'geisterturnier.js',
+        'piratenbucht.js', 'spielzeugkiste.js', 'riesengarten.js',
         'advent-lebkuchen.js', 'advent-glitzerwald.js', 'advent-wichtel.js', 'advent-nordpol.js',
         'player.js', 'hud.js', 'progress.js', 'ui.js',
         'ui-box.js', 'ui-rad.js', 'ui-end.js', 'ui-progress.js', 'advent.js', 'ui-waffen.js', 'main.js', 'upgrades.js',

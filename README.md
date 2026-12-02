@@ -1,11 +1,12 @@
 # Mark und die geklauten Erfindungen
 
 Ein Action-Abenteuer für den Handy-Browser: Mark, Baseballspieler und Geisterjäger, holt sich in
-72 Welten seine geklauten Erfindungen zurück. Jede Welt hat einen Schlüssel-Träger und einen Boss.
+75 Welten seine geklauten Erfindungen zurück. Jede Welt hat einen Schlüssel-Träger und einen Boss.
 Die Welten 22 bis 72 hat sich Leander ausgedacht, von der „Zombie Academy“ bis zum „Geisterturnier“.
+Die Welten 73 bis 75 (Piratenbucht, Spielzeugkiste, Riesengarten) hat Claude am 02.12.2026 ausgedacht.
 Zusätzlich gibt es die vier Advents-Welten 66 bis 69 (Lebkuchendorf, Glitzerwald, Wichtelwerkstatt,
 Nordpol-Dorf): nur über den Advents-Knopf erreichbar, nicht auf der Weltkarte, und sie zählen nicht
-als neue Welt – die letzte normale Welt ist 72 (auf Platz 76, weil die vier Adventsplätze die Lücke
+als neue Welt – die letzte normale Welt ist 75 (auf Platz 79, weil die vier Adventsplätze die Lücke
 sind). Das große Finale mit Ende WIN bleibt Welt 65.
 
 **Spielen:** https://thomas123111.github.io/leanders-spiel/
@@ -66,7 +67,8 @@ werden im Browser erzeugt (keine Bild- oder Tondateien).
 | `js/candy.js`, `js/rat.js`, `js/scorpion.js` | Welt 51–53 (Gummibären, Ratten, Skorpione und ihre Bosse) – noch Platzhalter aus dem Gerüst |
 | `js/pudding.js`, `js/noodle.js`, `js/bee.js`, `js/monkey.js` | Welt 54–57 (Puddingmonster, Spaghetti-Monster, Bienen, Affen und ihre Bosse) – noch Platzhalter aus dem Gerüst |
 | `js/armadillo.js` … `js/beaver.js` (8 Dateien) | Welt 58–65 (Gürteltiere, Fledermäuse, Hamster, Bären, Seepferdchen, Meerjungfrauen, Eulen, Biber und ihre Bosse) – noch Platzhalter aus dem Gerüst |
-| `js/flammenhof.js`, `js/koboldschlucht.js`, `js/monsterstadt.js`, `js/yetigipfel.js`, `js/saurierklippen.js`, `js/geisterturnier.js` | Welten 67–72 auf den Plätzen 71–76 (Feuerhühner und Glutbello, Schattenkobolde und Riesen-Schattenkobold, bunte Monster und Riesenmonster, Eis-Yetis und Riesen-Eis-Yeti, Flugsaurier und Riesen-Flugsaurier, Rittergeister und Riesen-Rittergeist) – noch Platzhalter aus dem Gerüst |
+ | `js/flammenhof.js`, `js/koboldschlucht.js`, `js/monsterstadt.js`, `js/yetigipfel.js`, `js/saurierklippen.js`, `js/geisterturnier.js` | Welten 67–72 auf den Plätzen 71–76 (Feuerhühner und Glutbello, Schattenkobolde und Riesen-Schattenkobold, bunte Monster und Riesenmonster, Eis-Yetis und Riesen-Eis-Yeti, Flugsaurier und Riesen-Flugsaurier, Rittergeister und Riesen-Rittergeist) – noch Platzhalter aus dem Gerüst |
+ | `js/piratenbucht.js`, `js/spielzeugkiste.js`, `js/riesengarten.js` | Welten 73–75 auf den Plätzen 77–79 (Skelettpiraten und Kapitän Krake, Aufziehmäuse mit Zinnsoldaten und der Springteufel „Boing“, Marienkäfer mit Ameisen und der Zangenkönig) – noch Platzhalter aus dem Gerüst |
 | `js/advent-lebkuchen.js`, `js/advent-glitzerwald.js`, `js/advent-wichtel.js`, `js/advent-nordpol.js` | Advents-Welten 66–69 (Lebkuchenmännchen und Krümelkönig, Tannenbäume und Oberstern-Tanne, Wichtel und Oberwichtel Grummel, böse Weihnachtsmänner und Schlittenkönig Frost) – noch Platzhalter aus dem Gerüst |
 | `js/progress.js`, `js/ui-box.js`, `js/ui-end.js`, `js/ui-progress.js` | Powerpunkte, Quests, Power-Pfad, Tagesleiste, Glücksboxen, Endseite |
 | `js/ui-rad.js`, `css/rad.css` | Glücksrad: die Shop-Karte, der Rad-Bildschirm mit Pfeil, die Drehung und die Belohnung (Regeln und Felder in `js/progress.js`) |
